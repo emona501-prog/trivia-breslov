@@ -575,26 +575,27 @@ $('mic').onclick=()=>{
 };
 
 // ===== משחק מרחוק: מנוע הכללים. פעולה אחת טהורה: מצב + פעולה -> מצב חדש =====
-const REVEAL_MS=8000, MAXP=10;
+const REVEAL_MS=8000, MAXP=10, LAST_MS=5000; // LAST_MS: זמן לענות או להחליף, מרגע התשובה הראשונה
 const MPE={
   room:(id,name)=>({game:'trivia',phase:'lobby',host:id,players:[{id,name,score:0,ok:0,team:0}],cfg:{cat:'all',count:10,sec:20,teams:false},qs:[],i:0,ans:{}}),
   act(s,a,now){
     const p=s.players.find(x=>x.id===a.by);
-    const toEnd=()=>{s.phase='reveal';s.revealAt=now};
+    const toEnd=()=>{ s.phase='reveal';s.revealAt=now; const lim=s.cfg.sec*1000;
+      s.players.forEach(x=>{const n=s.ans[x.id]; if(!n)return; n.ms=Math.max(0,n.at-s.startAt); n.ok=n.c===s.qs[s.i].a;
+        n.pts=n.ok?100+Math.round(100*Math.max(0,1-n.ms/lim)):0; x.score+=n.pts; if(n.ok){x.ok++;x.ms=(x.ms||0)+n.ms}}) };
     if(a.t==='join'){ if(p){p.name=a.name;return s} if(s.players.length>=MAXP)throw Error('החדר מלא');
       const n0=s.players.filter(x=>!x.team).length; s.players.push({id:a.by,name:a.name,score:0,ok:0,team:n0*2>s.players.length?1:0}); return s; }
     if(!p)return s;
     if(a.t==='leave'){ s.players=s.players.filter(x=>x.id!==a.by); delete s.ans[a.by]; if(s.host===a.by&&s.players[0])s.host=s.players[0].id; }
     else if(a.t==='cfg'&&s.phase==='lobby')Object.assign(s.cfg,a.cfg);
     else if(a.t==='team'&&s.phase==='lobby')p.team=a.team;
-    else if(a.t==='start'&&s.phase==='lobby'){ s.qs=a.qs;s.i=0;s.ans={};s.phase='q';s.startAt=now+1500;s.players.forEach(x=>{x.score=0;x.ok=0}); }
-    else if(a.t==='ans'&&s.phase==='q'&&a.i===s.i&&!s.ans[a.by]){
-      const lim=s.cfg.sec*1000,el=Math.max(0,now-s.startAt); if(el>lim+1500)return s;
-      const ok=a.c===s.qs[s.i].a, pts=ok?100+Math.round(100*Math.max(0,1-el/lim)):0;
-      s.ans[a.by]={c:a.c,ok,pts}; p.score+=pts; if(ok)p.ok++;
-      if(s.players.every(x=>s.ans[x.id]))toEnd(); }
-    else if(a.t==='reveal'&&s.phase==='q'&&a.i===s.i){ if(now>=s.startAt+s.cfg.sec*1000||a.here.every(id=>s.ans[id]))toEnd(); }
-    else if(a.t==='next'&&s.phase==='reveal'&&a.i===s.i){ s.i++;s.ans={}; if(s.i<s.qs.length){s.phase='q';s.startAt=now+700}else s.phase='end'; }
+    else if(a.t==='start'&&s.phase==='lobby'){ s.qs=a.qs;s.i=0;s.ans={};s.phase='q';s.startAt=now+1500;s.endAt=s.startAt+s.cfg.sec*1000;s.first=0;s.players.forEach(x=>{x.score=0;x.ok=0;x.ms=0}); }
+    else if(a.t==='ans'&&s.phase==='q'&&a.i===s.i&&s.qs[s.i].o.includes(a.c)){
+      const at=Math.min(a.at,now),old=s.ans[a.by]; if(at>s.endAt+300||(old&&(old.c===a.c||at<old.at)))return s;
+      s.ans[a.by]={c:a.c,at};
+      if(!s.first){s.first=at;s.endAt=at+LAST_MS} }
+    else if(a.t==='reveal'&&s.phase==='q'&&a.i===s.i){ if(now>=s.endAt)toEnd(); }
+    else if(a.t==='next'&&s.phase==='reveal'&&a.i===s.i){ s.i++;s.ans={}; if(s.i<s.qs.length){s.phase='q';s.startAt=now+700;s.endAt=s.startAt+s.cfg.sec*1000;s.first=0}else s.phase='end'; }
     else if(a.t==='again'&&s.phase==='end'){ s.phase='lobby';s.ans={};s.qs=[];s.i=0; }
     return s;
   }
@@ -661,7 +662,7 @@ function plist(s,mark){const d=el('div','pl'),lobby=s.phase==='lobby';
   (lobby?s.players:s.players.slice().sort((a,b)=>b.score-a.score)).forEach(p=>{
     const r=el('div',(p.id===ME?'me ':'')+(MP.on[p.id]||p.id===ME?'':'off'));r.append(el('b','',p.name));
     if(s.cfg.teams)r.append(el('span','',TEAM[p.team])); if(p.id===leader()&&lobby)r.append(el('span','','מנהל החדר'));
-    if(mark&&s.ans[p.id])r.append(el('span','',s.ans[p.id].ok?'+'+s.ans[p.id].pts:'לא נכון')); if(!lobby)r.append(el('em','',p.score)); d.append(r)});return d}
+    if(mark&&s.ans[p.id])r.append(el('span','',(s.ans[p.id].ok?'+'+s.ans[p.id].pts:'לא נכון')+' · '+(s.ans[p.id].ms/1000).toFixed(1)+' שנ׳')); if(!lobby){ if(s.phase==='end')r.append(el('span','',p.ok+' מתוך '+s.qs.length+(p.ok?' · '+(p.ms/p.ok/1000).toFixed(1)+' שנ׳':''))); r.append(el('em','',p.score)) } d.append(r)});return d}
 function mpRender(){
   if(G.scr!=='mp')return; const box=$('mpBody'),s=MP.S;
   if(!MP.room||!s){
@@ -709,19 +710,20 @@ function mpRender(){
   else card.append(el('div','tag',catName(q.c)),el('div','qt',q.q));
   box.append(hud,bar,card);
   const as=el('div','answers');
-  if(!rev){ q.o.forEach(o=>{const b=btn(o,()=>{ as.querySelectorAll('button').forEach(x=>x.disabled=true);b.style.borderColor='var(--gold)';b.style.background='#e2b85733';send({t:'ans',i:s.i,c:o}).catch(e=>{msg(e.message);MP.key='';mpRender()}) },'a'); if(mine){b.disabled=true;if(mine.c===o){b.style.borderColor='var(--gold)';b.style.background='#e2b85733'}} as.append(b)});
-    box.append(as,el('p','note',mine?'ענית. ממתינים לשאר: '+Object.keys(s.ans).length+' מתוך '+s.players.length:'')); }
+  if(!rev){ const mark=(b,on)=>{b.style.borderColor=on?'var(--gold)':'';b.style.background=on?'#e2b85733':''};
+    q.o.forEach(o=>{const b=btn(o,()=>{ const at=mpNow(); as.querySelectorAll('button').forEach(x=>mark(x,x===b)); send({t:'ans',i:s.i,c:o,at}).catch(e=>{msg(e.message);MP.key='';mpRender()}) },'a'); mark(b,mine&&mine.c===o); as.append(b)});
+    const n=el('p','note',mine?'אפשר עוד להחליף תשובה. ענו '+Object.keys(s.ans).length+' מתוך '+s.players.length:s.first?'כבר ענו! נשארו כמה שניות לענות':'מהרגע שמישהו עונה, נשארות 5 שניות לכולם'); if(s.first)n.style.color='var(--gold2)'; box.append(as,n); }
   else { if(s.cfg.teams)box.append(teamBox(s)); box.append(plist(s,true),btn(s.i+1<s.qs.length?'לשאלה הבאה':'לתוצאות',()=>go({t:'next',i:s.i}))); if(old!==stage)tone(!!(mine&&mine.ok)); }
   mpTick();
 }
 // השעון של המשחק מרחוק: כל טלפון יכול לקדם את המשחק, כך שהוא לא נתקע אם מישהו התנתק
-let nudge='';
+let nudge='',mpSec='';
 function mpTick(){
   const s=MP.S; if(!s||!MP.room||(s.phase!=='q'&&s.phase!=='reveal'))return; const t=mpNow(),lim=s.cfg.sec*1000;
-  const end=s.phase==='q'?s.startAt+lim:s.revealAt+REVEAL_MS,left=end-t,T=$('mpT'),B=$('mpBar');
-  if(T){T.textContent=Math.max(0,Math.min(Math.ceil(left/1000),s.phase==='q'?s.cfg.sec:9));B.style.width=Math.max(0,Math.min(100,left/(s.phase==='q'?lim:REVEAL_MS)*100))+'%'}
-  const h=here(),idx=Math.max(0,h.findIndex(p=>p.id===ME)),all=s.phase==='q'&&h.every(p=>s.ans[p.id]);
-  if((left<-idx*700-300||all)&&nudge!==s.phase+s.i+Math.floor(t/3000)){ nudge=s.phase+s.i+Math.floor(t/3000); send(s.phase==='q'?{t:'reveal',i:s.i,here:h.map(p=>p.id)}:{t:'next',i:s.i}).catch(()=>{}); }
+  const span=s.phase==='q'?(s.first?LAST_MS:lim):REVEAL_MS,end=s.phase==='q'?s.endAt:s.revealAt+REVEAL_MS,left=end-t,T=$('mpT'),B=$('mpBar');
+  if(T){T.textContent=Math.max(0,Math.min(Math.ceil(left/1000),s.phase==='q'?s.cfg.sec:9));B.style.width=Math.max(0,Math.min(100,left/span*100))+'%'; const n=Math.ceil(left/1000),low=s.phase==='q'&&n<=5; T.style.color=low?'var(--bad)':''; B.style.background=low?'var(--bad)':''; if(low&&n>0&&mpSec!==s.i+'.'+n){mpSec=s.i+'.'+n;beep()} }
+  const h=here(),idx=Math.max(0,h.findIndex(p=>p.id===ME));
+  if(left<-idx*700-500&&nudge!==s.phase+s.i+Math.floor(t/3000)){ nudge=s.phase+s.i+Math.floor(t/3000); send(s.phase==='q'?{t:'reveal',i:s.i}:{t:'next',i:s.i}).catch(()=>{}); }
 }
 setInterval(mpTick,250);
 $('lvNo').onclick=()=>{$('leave').hidden=true};
@@ -745,7 +747,7 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({G:Object.assign({},G,{done:false,last:nu
 if(hot&&hot.ready)hot.ready(boot); else boot((hot&&hot.data)||{});
 
 // ===== עדכון אוטומטי: בודק גרסה בפתיחה ובחזרה למשחק, ומרענן רק במסך הבית. בכל עדכון מעלים את VER כאן וגם ב-version.json =====
-const VER=1; let newV=0;
+const VER=2; let newV=0;
 function tryUpdate(){ if(newV<=VER||G.scr!=='home'||MP.room)return; try{ if(sessionStorage.getItem('bt.up')===String(newV))return; sessionStorage.setItem('bt.up',newV) }catch(e){return}
   location.replace(location.pathname+'?v='+newV); }
 async function checkUpdate(){ try{ newV=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v||0; tryUpdate() }catch(e){} }

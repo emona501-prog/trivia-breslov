@@ -70,6 +70,9 @@ a{color:inherit}
 .lg b{display:block;font-size:15px}
 .lg span{color:var(--dim);font-size:13px}
 .c0{color:var(--p1)} .c1{color:var(--p2)}
+.lvl{flex-direction:column;height:auto;padding:14px 18px;gap:2px}
+.lvl b{font-size:20px}
+.lvl small{font-size:13px;font-weight:400;color:var(--dim)}
 .err{color:#ff8a98;font-size:14px;text-align:center;min-height:20px}
 .or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:13px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -164,7 +167,8 @@ a{color:inherit}
       <label class="n0"><i></i><input id="in0" maxlength="10" placeholder="שחקן 1" autocomplete="off"></label>
       <label class="n1"><i></i><input id="in1" maxlength="10" placeholder="שחקן 2" autocomplete="off"></label>
     </div>
-    <button class="btn primary" id="start">משחק על טלפון אחד</button>
+    <button class="btn primary" id="toSolo">משחק מול המחשב</button>
+    <button class="btn gold" id="start">שניים על טלפון אחד</button>
     <button class="btn gold" id="toRemote">משחק מרחוק עם חבר</button>
     <div class="row2">
       <button class="btn small" id="toSet">הגדרות</button>
@@ -172,6 +176,17 @@ a{color:inherit}
     </div>
     <a class="back" href="./">חזרה לטריוויה ברסלב</a>
   </div>
+</section>
+
+<!-- ===== מול המחשב ===== -->
+<section id="solo" class="screen">
+  <div class="top"><button class="ibtn chev" data-back aria-label="חזרה"></button><h1>מול המחשב</h1></div>
+  <div class="scroll"><div class="wrapIn">
+    <div class="sumline">בחרו רמה והמשחק מתחיל. אתם הנחש הירוק.</div>
+    <button class="btn gold lvl" data-lv="1"><b>קל</b><small>המחשב רודף אחרי אוכל וטועה לפעמים</small></button>
+    <button class="btn gold lvl" data-lv="2"><b>בינוני</b><small>נזהר ממלכודות, טועה לעיתים רחוקות</small></button>
+    <button class="btn gold lvl" data-lv="3"><b>קשה</b><small>לא טועה, ומנסה לחסום לכם את הדרך</small></button>
+  </div></div>
 </section>
 
 <!-- ===== משחק מרחוק ===== -->
@@ -220,9 +235,10 @@ a{color:inherit}
   <div class="top"><button class="ibtn chev" data-back aria-label="חזרה"></button><h1>איך משחקים</h1></div>
   <div class="scroll"><div class="wrapIn">
     <div class="card"><h2>המטרה</h2><p>להישאר האחרון על הלוח. מי שמתנגש בקיר, בגוף של עצמו או בנחש של השני — מפסיד את הסיבוב. אם נגמר הזמן, מנצח מי שצבר יותר נקודות.</p></div>
-    <div class="card"><h2>על טלפון אחד</h2><p>לכל שחקן ארבעה כפתורי חצים. שחקן 1 למטה, שחקן 2 למעלה, והכפתורים שלו הפוכים כדי שיוכל לשבת מהצד הנגדי. כשהטלפון שכוב על הצד — כל שחקן בצד שלו.</p></div>
+    <div class="card"><h2>מול המחשב</h2><p>אתם הנחש הירוק, והמחשב הוא האדום. בוחרים רמה: קל, בינוני או קשה. גם המחשב אוסף בונוסים ומפעיל אותם עליכם.</p></div>
+    <div class="card"><h2>שניים על טלפון אחד</h2><p>לכל שחקן ארבעה כפתורי חצים. שחקן 1 למטה, שחקן 2 למעלה, והכפתורים שלו הפוכים כדי שיוכל לשבת מהצד הנגדי. כשהטלפון שכוב על הצד — כל שחקן בצד שלו.</p></div>
     <div class="card"><h2>מרחוק</h2><p>אחד פותח חדר ושולח לחבר את הקוד או את הקישור. כל אחד רואה את הלוח בטלפון שלו ושולט עם הכפתורים שלו. המשחק מאזן את זמן התגובה: כל לחיצה נכנסת לתוקף באותו רגע אצל שניכם, אחרי השהיה קטנה שמתכווננת לפי איכות החיבור (מוצגת מתחת לשעון), ושני הטלפונים מציגים כל צעד באותו רגע.</p></div>
-    <div class="card"><h2>במחשב</h2><p>שחקן 1: <b class="c0">W A S D</b><br>שחקן 2: <b class="c1">מקשי החצים</b> (במשחק מרחוק כל אחד משתמש בשניהם)<br>השהיה: Esc</p></div>
+    <div class="card"><h2>במחשב</h2><p>שחקן 1: <b class="c0">W A S D</b><br>שחקן 2: <b class="c1">מקשי החצים</b> (מול המחשב ובמשחק מרחוק אפשר להשתמש בשניהם)<br>השהיה: Esc</p></div>
     <div class="card"><h2>מה על הלוח</h2><div id="legend"></div></div>
   </div></div>
 </section>
@@ -262,6 +278,8 @@ const ME='s'+Math.random().toString(36).slice(2,10);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* מצב: local = טלפון אחד · host = פותח חדר (מריץ את המשחק) · guest = מצטרף */
+let BOT=0;                              // רמת המחשב (1–3) במשחק לבד, 0 = אין מחשב
+const single=()=>MODE!=='local'||BOT>0;  // רק שחקן אחד משחק מהטלפון הזה
 let MODE='local', CFG=set, NAMES=['שחקן 1','שחקן 2'], MYI=0;
 const need=()=>Math.ceil(CFG.rounds/2);
 const pname=i=>NAMES[i];
@@ -664,7 +682,7 @@ buildPad($('#pad1'),true,()=>1);
 const K1={KeyW:'u',KeyS:'d',KeyA:'l',KeyD:'r'},K2={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
 addEventListener('keydown',e=>{
   if(screen!=='game'||!G)return;
-  const online=MODE!=='local';
+  const online=single();
   const kk=K1[e.code]||K2[e.code];
   if(kk){e.preventDefault();ensureAudio();input(online?MYI:(K1[e.code]?0:1),kk);}
   else if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();togglePause();}
@@ -693,6 +711,49 @@ function eat(s,it){
   emit({k:'sf',n:it.t==='food'?'eat':'bonus'});
 }
 
+/* ---------- המחשב ---------- */
+function flood(starts,blocked){            // מרחק מכל תא לנקודות ההתחלה
+  const dist=new Int16Array(W*H).fill(-1),q=[];
+  for(const c of starts){const i=c.x+c.y*W;if(!blocked[i]){dist[i]=0;q.push(i);}}
+  for(let h=0;h<q.length;h++){
+    const i=q[h],x=i%W,y=(i/W)|0;
+    for(const d of DIRS){const n=stepCell({x,y},d);if(!n)continue;const j=n.x+n.y*W;if(!blocked[j]&&dist[j]<0){dist[j]=dist[i]+1;q.push(j);}}
+  }
+  dist.n=q.length;return dist;
+}
+function stepCell(c,d){
+  let x=c.x+d.x,y=c.y+d.y;
+  if(CFG.walls)return {x:(x+W)%W,y:(y+H)%H};
+  return x<0||y<0||x>=W||y>=H?null:{x,y};
+}
+const WANT={food:3,star:9,crown:14,shield:7,slow:5,confuse:6,cut:4,dbl:5};
+function botMove(s,lv){
+  const o=G.snakes[1-s.i],blocked=new Uint8Array(W*H);
+  for(const t of G.snakes)t.body.forEach((c,k)=>{if(k<t.body.length-1||t.grow>0)blocked[c.x+c.y*W]=1;});
+  const opts=DIRS.filter(d=>!(d.x===-s.dir.x&&d.y===-s.dir.y));
+  const slip=[0,.02,.004,0][lv]*(s.confuse>0?6:1)+(s.confuse>0?.03:0);
+  if(rng()<slip)return opts[rr_(opts.length)];
+  const oNext=DIRS.map(d=>stepCell(o.body[0],d)).filter(Boolean);
+  const oDist=lv===3?flood(oNext,blocked):null;
+  let best=s.dir,bs=-1e9;
+  for(const d of opts){
+    const c=stepCell(s.body[0],d);
+    if(!c||blocked[c.x+c.y*W])continue;
+    const dist=flood([c],blocked);
+    let v=(d.x===s.dir.x&&d.y===s.dir.y?.3:0)+rng()*.2;
+    if(lv>1&&dist.n<s.body.length+6)v-=(s.body.length+6-dist.n)*20;     // לא נכנסים למבוי סתום
+    if(oNext.some(q=>q.x===c.x&&q.y===c.y))v-=lv>1?60:4;                // סכנת התנגשות ראש בראש
+    for(const it of G.items){
+      const k=dist[it.x+it.y*W];if(k<0||k>it.ttl)continue;
+      const lost=oDist&&oDist[it.x+it.y*W]>=0&&oDist[it.x+it.y*W]<k;    // היריב יגיע קודם
+      v+=WANT[it.t]*(lost?.3:1)*12/(k+2);
+    }
+    if(oDist){let mine=0,his=0;for(let i=0;i<W*H;i++){const a=dist[i],b=oDist[i];if(a>=0&&(b<0||a<b))mine++;else if(b>=0)his++;}v+=(mine-his)*.06;}
+    if(v>bs){bs=v;best=d;}
+  }
+  return best;
+}
+
 function tick(){
   G.ticks++;
   const S=G.snakes;
@@ -702,6 +763,7 @@ function tick(){
   }
   for(const s of S){if(s.slow>0)s.slow--;if(s.confuse>0)s.confuse--;if(s.dbl>0)s.dbl--;}
   G.items=G.items.filter(it=>--it.ttl>0);
+  if(BOT&&MODE==='local'){S[1].q=[botMove(S[1],BOT)];if(window.__snakeBot0)S[0].q=[botMove(S[0],window.__snakeBot0)];}
   for(const s of S){
     s.mv=false;
     if(s.slow>0){s.tog=!s.tog;if(s.tog)continue;}
@@ -797,10 +859,10 @@ function showEnd(){
     return;
   }
   let why='';
-  if(reason==='die'){const l=a[0].alive?1:0;why=esc(pname(l))+' התרסק';}
+  if(reason==='die'){const l=a[0].alive?1:0;why=pname(l)==='אתה'?'התרסקת':esc(pname(l))+' התרסק';}
   else if(reason==='time')why='נגמר הזמן'+(w<0?' — הנקודות שוות':' — הכריעו הנקודות');
   else why='שניהם התרסקו'+(w<0?' — הנקודות שוות':' — הכריעו הנקודות');
-  showOv(`<div class="ovt ${w>=0?'c'+w:''}">${w>=0?esc(pname(w))+' ניצח בסיבוב':'תיקו בסיבוב'}</div>
+  showOv(`<div class="ovt ${w>=0?'c'+w:''}">${w<0?'תיקו בסיבוב':pname(w)==='אתה'?'ניצחת בסיבוב':esc(pname(w))+' ניצח בסיבוב'}</div>
     <div class="ovs">${why}</div>${CFG.rounds>1?bs:''}
     <div class="ovp">נקודות בסיבוב: <b class="c0">${a[0].score}</b> · <b class="c1">${a[1].score}</b></div>
     <button class="btn primary" data-act="next">${CFG.rounds>1?'הסיבוב הבא':'משחק חוזר'}</button>
@@ -897,7 +959,7 @@ addEventListener('popstate',()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game')togglePause(true);});
 
 function setPads(){
-  const online=MODE!=='local';
+  const online=single();
   $('#stage').classList.toggle('online',online);
   $('#pad0').style.setProperty('--c',online&&MYI===1?'var(--p2)':'var(--p1)');
   $('#pc0').classList.toggle('me',online&&MYI===0);
@@ -932,6 +994,7 @@ $('#joinRoom').onclick=async()=>{
 };
 let pingT=null;
 function enterLobby(code){
+  BOT=0;
   $('#lcode').textContent=code;
   const link=location.origin+location.pathname+'?r='+code;
   $('#shareWa').href='https://wa.me/?text='+encodeURIComponent('בוא לשחק איתי קרב נחשים! הקוד: '+code+'\n'+link);
@@ -1009,11 +1072,14 @@ $('#lstart').onclick=async()=>{
 };
 
 /* ---------- תפריט ---------- */
-$('#start').onclick=()=>{
-  ensureAudio();lobbyRole=null;resetLink();TL=null;G=null;MODE='local';MYI=0;CFG=set;
-  NAMES=[(set.n1||'').trim()||'שחקן 1',(set.n2||'').trim()||'שחקן 2'];
+function startLocal(bot){
+  ensureAudio();BOT=bot;lobbyRole=null;resetLink();TL=null;G=null;MODE='local';MYI=0;CFG=set;
+  NAMES=[(set.n1||'').trim()||(bot?'אתה':'שחקן 1'),bot?'המחשב':(set.n2||'').trim()||'שחקן 2'];
   setPads();nav('game');newMatch();
-};
+}
+$('#start').onclick=()=>startLocal(0);
+$('#toSolo').onclick=()=>nav('solo');
+$$('.lvl').forEach(b=>b.onclick=()=>startLocal(+b.dataset.lv));
 $('#toSet').onclick=()=>nav('settings');
 $('#toHelp').onclick=()=>nav('help');
 $('#pauseBtn').onclick=()=>togglePause(true);
@@ -1066,7 +1132,7 @@ function hud(){
     setHTML($('#f'+i),c);
   }
   setText($('#rnd'),CFG.rounds>1?'סיבוב '+G.round:'');
-  setText($('#lat'),MODE==='local'?'':(dcUp()?'ישיר ':'שרת ')+Dly+'ms');
+  setText($('#lat'),MODE==='local'?(BOT?'רמה: '+['','קל','בינוני','קשה'][BOT]:''):(dcUp()?'ישיר ':'שרת ')+Dly+'ms');
   hudTime();
 }
 function hudTime(){
@@ -1077,7 +1143,7 @@ function hudTime(){
 
 /* ---------- ציור ---------- */
 function resize(){
-  const portrait=innerHeight>innerWidth,online=MODE!=='local';
+  const portrait=innerHeight>innerWidth,online=single();
   let b;
   if(portrait)b=online?(innerHeight-64-innerWidth)/2-16:(innerHeight-64-innerWidth)/4-10;
   else{
@@ -1204,7 +1270,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------- עדכון אוטומטי: בפתיחה, אם באתר יש גרסה חדשה יותר — נטענים מחדש פעם אחת ---------- */
-const VER=5;
+const VER=6;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{
   const q=new URLSearchParams(location.search);
   if(o.v>VER&&q.get('u')!==String(o.v)&&(screen==='menu'||screen==='remote')&&!Net.code){q.set('u',o.v);location.replace(location.pathname+'?'+q);}
@@ -1216,7 +1282,7 @@ try{
   if(r&&/^\d{4}$/.test(r)){$('#rcode').value=r;show('remote');history.replaceState({s:'remote'},'');
     if(set.rn&&set.rn.trim())setTimeout(()=>$('#joinRoom').click(),50);}
 }catch(e){}
-window.__snake={now,core,link,SN:k=>SNAP.get(k),get TL(){return TL},get fixes(){return fixes},get via(){return dcUp()?'dc':'fb'},get G(){return G},get MODE(){return MODE},get Dly(){return Dly},Net};
+window.__snake={now,run(){newMatch();quiet=true;advance(1e9);quiet=false;return {w:G.last.w,why:G.last.reason,k:G.ticks,s:G.snakes.map(x=>x.score)};},core,link,SN:k=>SNAP.get(k),get TL(){return TL},get fixes(){return fixes},get via(){return dcUp()?'dc':'fb'},get G(){return G},get MODE(){return MODE},get Dly(){return Dly},Net};
 })();
 </script>
 </body>

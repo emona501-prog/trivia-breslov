@@ -221,7 +221,7 @@ a{color:inherit}
   <div class="scroll"><div class="wrapIn">
     <div class="card"><h2>המטרה</h2><p>להישאר האחרון על הלוח. מי שמתנגש בקיר, בגוף של עצמו או בנחש של השני — מפסיד את הסיבוב. אם נגמר הזמן, מנצח מי שצבר יותר נקודות.</p></div>
     <div class="card"><h2>על טלפון אחד</h2><p>לכל שחקן ארבעה כפתורי חצים. שחקן 1 למטה, שחקן 2 למעלה, והכפתורים שלו הפוכים כדי שיוכל לשבת מהצד הנגדי. כשהטלפון שכוב על הצד — כל שחקן בצד שלו.</p></div>
-    <div class="card"><h2>מרחוק</h2><p>אחד פותח חדר ושולח לחבר את הקוד או את הקישור. כל אחד רואה את הלוח בטלפון שלו ושולט עם הכפתורים שלו. המשחק מאזן את זמן התגובה: כל לחיצה נכנסת לתוקף באותו רגע אצל שניכם, אחרי השהיה קטנה שמתכווננת לפי איכות החיבור (מוצגת מתחת לשעון).</p></div>
+    <div class="card"><h2>מרחוק</h2><p>אחד פותח חדר ושולח לחבר את הקוד או את הקישור. כל אחד רואה את הלוח בטלפון שלו ושולט עם הכפתורים שלו. המשחק מאזן את זמן התגובה: כל לחיצה נכנסת לתוקף באותו רגע אצל שניכם, אחרי השהיה קטנה שמתכווננת לפי איכות החיבור (מוצגת מתחת לשעון), ושני הטלפונים מציגים כל צעד באותו רגע.</p></div>
     <div class="card"><h2>במחשב</h2><p>שחקן 1: <b class="c0">W A S D</b><br>שחקן 2: <b class="c1">מקשי החצים</b> (במשחק מרחוק כל אחד משתמש בשניהם)<br>השהיה: Esc</p></div>
     <div class="card"><h2>מה על הלוח</h2><div id="legend"></div></div>
   </div></div>
@@ -342,6 +342,7 @@ function icon(c,t,x,y,r){
    אבל בנתיב נפרד לגמרי: snake/<קוד חדר>/...
    ============================================================ */
 const FB_URL='https://mishpacha-shkazo-default-rtdb.firebaseio.com';
+const PROTO=2;
 const Net={
   db:null,code:null,ready:null,off:0,conn:true,
   init(){
@@ -379,8 +380,9 @@ const Net={
       try{
         await this.txn(this.R('m'),cur=>{
           if(cur!==null){let o=null;try{o=JSON.parse(cur)}catch(e){} if(o&&Date.now()-o.c<6*3600*1000)throw new Error('taken');}
-          return JSON.stringify({c:Date.now(),h:{id:ME,n:name},g:null,st:'lobby',set:null});
+          return JSON.stringify({c:Date.now(),v:PROTO,h:{id:ME,n:name},g:null,st:'lobby',set:null});
         });
+        for(const k of ['tl','st','pg','po','ih','ig','cl','rtc','on'])this.R(k).remove();
         this.attach();return this.code;
       }catch(e){if(e.message!=='taken')throw e;}
     }
@@ -392,9 +394,10 @@ const Net={
     const v=await this.txn(this.R('m'),cur=>{
       if(cur===null)return cur;
       const o=JSON.parse(cur);
+      if(o.v!==PROTO)throw new Error('יש גרסה חדשה של המשחק. סגרו ופתחו אותו מחדש בשני הטלפונים');
       if(o.g&&o.g.id!==ME)throw new Error('החדר כבר מלא');
       if(o.st==='game'&&!(o.g&&o.g.id===ME))throw new Error('המשחק בחדר הזה כבר התחיל');
-      o.g={id:ME,n:name};
+      o.g={id:ME,n:name,v:PROTO};
       return JSON.stringify(o);
     });
     if(v===null){this.code=null;throw new Error('לא נמצא חדר עם הקוד הזה');}
@@ -409,7 +412,7 @@ const Net={
       if(host)await this.R('').remove();
       else{
         this.R('on/'+ME).remove();
-        await this.txn(this.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);if(o.g&&o.g.id===ME){o.g=null;if(o.st==='game')o.st='lobby';}return JSON.stringify(o);}).catch(()=>{});
+        await this.txn(this.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);if(o.g&&o.g.id===ME)o.g=null;return JSON.stringify(o);}).catch(()=>{});
       }
     }catch(e){}
     this.code=null;
@@ -426,66 +429,195 @@ function netFail(e){
 let toastT=null;
 function toast(msg){let t=$('#toastEl');if(!t){t=document.createElement('div');t.id='toastEl';t.className='toast';document.body.appendChild(t);}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500);}
 
-/* ---------- מדידת השהיה ואיזון ---------- */
-let Dly=120;                 // ההשהיה המאוזנת (מ״ש), מחושבת אצל המארח
-let LgOne=0, LgJit=0;        // מה שהאורח דיווח: זמן הגעה חד־כיווני וסטיית התקן
-const lat={sent:{},n:0,rtts:[],one:0,jit:0};
-function pingTick(){
-  if(MODE!=='guest'&&lobbyRole!=='guest')return;
-  const n=++lat.n;lat.sent[n]=performance.now();
-  Net.set_('pg',JSON.stringify({n,l:Math.round(lat.one),j:Math.round(lat.jit)}));
+/* ---------- קשר בין הטלפונים ----------
+   חיבור ישיר (WebRTC) כשאפשר, ו־Firebase כגיבוי. לחיצות נשלחות בשניהם, וכפילות מסוננת לפי מספר סידורי.
+   השעון המשותף הוא השעון של המארח; האורח מודד את ההפרש מתוך פינג. */
+let CLK=0, Dly=0;                      // הפרש לשעון המארח · השהיית הקלט השווה לשניהם (מ״ש)
+const now=()=>performance.now()+CLK;
+const LIST={ih:1,ig:1,cl:1};
+const link={pc:null,dc:null,dcRx:0,seq:0,seen:new Set(),n:0,sent:{},sm:[],via:'',rx:0,peer:null};
+const dcUp=()=>!!(link.dc&&link.dc.readyState==='open'&&performance.now()-link.dcRx<2500);
+function resetLink(){
+  closeRtc();Object.assign(link,{seq:0,seen:new Set(),n:0,sent:{},sm:[],via:'',rx:performance.now(),peer:null,offer:null});
+  CLK=0;Dly=lobbyRole?150:0;
 }
-function onPong(v){
-  if(!v)return;let o;try{o=JSON.parse(v)}catch(e){return}
-  const t0=lat.sent[o.n];if(t0==null)return;delete lat.sent[o.n];
-  const r=performance.now()-t0;
-  lat.rtts.push(r);if(lat.rtts.length>9)lat.rtts.shift();
-  const s=lat.rtts.slice().sort((a,b)=>a-b),med=s[s.length>>1];
-  lat.one=med/2;
-  lat.jit=lat.rtts.reduce((a,x)=>a+Math.abs(x-med),0)/lat.rtts.length/2;
+function send(type,o){
+  if(!Net.code)return;
+  if(LIST[type])o.s=++link.seq;
+  const str=JSON.stringify(o),up=dcUp();
+  if(link.dc&&link.dc.readyState==='open'){try{link.dc.send(type+'|'+str)}catch(e){}}
+  if(LIST[type])Net.set_(type+'/'+o.s,str);
+  else if(type==='tl'||!up)Net.set_(type,str);
 }
-function onPing(v){            // אצל המארח
-  if(!v)return;let o;try{o=JSON.parse(v)}catch(e){return}
-  LgOne=o.l||0;LgJit=o.j||0;
-  Dly=LgOne?clamp(Math.round(LgOne+Math.max(30,2*LgJit)),60,350):120;
-  Net.set_('po',JSON.stringify({n:o.n}));
+function recv(type,str){
+  if(!str||!lobbyRole)return;
+  let o;try{o=JSON.parse(str)}catch(e){return}
+  link.rx=performance.now();
+  if(LIST[type]){const k=type+o.s;if(link.seen.has(k))return;if(onList(type,o)!==false)link.seen.add(k);return;}
+  if(type==='tl'){if(lobbyRole==='guest')applyTL(o);}
+  else if(type==='st'){if(lobbyRole==='guest')onSync(o);}
+  else if(type==='pg'){if(lobbyRole==='host'){if(o.d)Dly=o.d;send('po',{n:o.n,h:performance.now(),d:Dly});}}
+  else if(type==='po')onPong(o);
+}
+function onList(type,o){
+  if(type==='cl'){if(lobbyRole==='host')ctl(o.a);return;}
+  if(!TL||o.r>TL.r)return false;
+  if(o.r===TL.r)addInput(type==='ih'?0:1,o.t,o.k,o.s);
+}
+function ping(){
+  if(lobbyRole!=='guest')return;
+  const via=dcUp()?'dc':'fb';
+  if(via!==link.via){link.via=via;link.sm=[];link.sent={};}
+  const n=++link.n;link.sent[n]=performance.now();
+  send('pg',{n,d:wantDelay()});
+}
+function onPong(o){
+  const t0=link.sent[o.n];if(t0==null)return;delete link.sent[o.n];
+  const t=performance.now(),rtt=t-t0,off=o.h-(t0+t)/2;
+  if(link.sm.length&&Math.abs(off-CLK)>rtt+30)link.sm=[];     // אחד השעונים קפץ (טלפון שנרדם)
+  link.sm.push({rtt,off});if(link.sm.length>15)link.sm.shift();
+  CLK=link.sm.reduce((a,b)=>b.rtt<a.rtt?b:a).off;             // הדגימה המהירה ביותר היא המדויקת ביותר
+  if(o.d)Dly=o.d;
+}
+function wantDelay(){
+  if(link.sm.length<3)return 0;
+  const r=link.sm.map(x=>x.rtt).sort((a,b)=>a-b);
+  return clamp(Math.round(r[Math.floor(r.length*.8)]/2+15),40,300);
+}
+/* חיבור ישיר: המארח מציע, האורח עונה, וההיכרות עוברת דרך Firebase */
+function closeRtc(){try{link.dc&&link.dc.close()}catch(e){} try{link.pc&&link.pc.close()}catch(e){} link.dc=link.pc=null;}
+function newPc(){
+  closeRtc();
+  return link.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+}
+function bindDc(dc){
+  link.dc=dc;
+  dc.onopen=()=>{link.dcRx=performance.now();ping();};
+  dc.onmessage=e=>{link.dcRx=performance.now();const i=e.data.indexOf('|');recv(e.data.slice(0,i),e.data.slice(i+1));};
+}
+const gathered=pc=>new Promise(res=>{
+  if(pc.iceGatheringState==='complete')return res();
+  pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')res();});setTimeout(res,2000);
+});
+async function rtcOffer(id){
+  if(!window.RTCPeerConnection)return;
+  try{
+    const pc=newPc();bindDc(pc.createDataChannel('g'));
+    await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
+    if(pc===link.pc)Net.set_('rtc/o',JSON.stringify({id,d:pc.localDescription}));
+  }catch(e){}
+}
+async function rtcOnOffer(v){
+  if(!v||v===link.offer||!window.RTCPeerConnection)return;
+  link.offer=v;                                         // אותה הצעה עלולה להגיע פעמיים
+  try{
+    const o=JSON.parse(v);if(o.id!==ME)return;
+    const pc=newPc();pc.ondatachannel=e=>bindDc(e.channel);
+    await pc.setRemoteDescription(o.d);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+    if(pc===link.pc)Net.set_('rtc/a',JSON.stringify({id:ME,d:pc.localDescription}));
+  }catch(e){}
+}
+async function rtcOnAnswer(v){
+  if(!v||!link.pc)return;
+  try{const o=JSON.parse(v);if(o.id===link.peer&&link.pc.signalingState==='have-local-offer')await link.pc.setRemoteDescription(o.d);}catch(e){}
 }
 
 /* ---------- מצב משחק ---------- */
-let winFor='', guestSeenId=null;
-let G=null, screen='menu', leaving=false, lobbyRole=null, M=null, pend=[], EVID=0;
+let winFor='', guestSeenId=null, gone=false, away=false, left=false, lastN=0, lastSync=0;
+let G=null, screen='menu', leaving=false, lobbyRole=null, M=null;
 const cv=$('#cv'), ctx=cv.getContext('2d'), wrap=$('#boardWrap');
 const PAL=[{h:'#9bffd5',a:'#3ddc97',b:'#2bb67b',t:'#7dffc3'},{h:'#ffb3bd',a:'#ff5a6e',b:'#d63f53',t:'#ff9aa8'}];
+
+/* ---------- מנוע זהה בשני הטלפונים ----------
+   אותו זרע אקראי, אותו לוח זמנים ואותן לחיצות נותנים בדיוק אותו משחק.
+   לחיצה שהגיעה באיחור: חוזרים לצעד שלה ומריצים מחדש. */
+let TL=null, CUM=[0], INP=new Map(), SNAP=new Map(), quiet=false;
+function rng(){let t=G.rng=(G.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+const rr_=n=>Math.floor(rng()*n);
+const stepAt=n=>Math.max(55,SPEED[CFG.speed]-Math.min(35,Math.floor(n/25)*2));
+const timeOf=n=>TL.t0+CUM[n]-CUM[TL.k0];
+function target(t){let n=TL.k0;while(n+1<CUM.length&&timeOf(n+1)<=t)n++;return n;}
+const active=()=>!!(G&&TL&&G.phase!=='end'&&TL.stop==null);
+
+function newMatch(){startRound(true);}
+function startRound(fresh){               // מארח / טלפון אחד בלבד
+  gone=false;
+  setTL({r:TL?TL.r+1:1,ro:fresh||!TL?1:TL.ro+1,seed:rnd(2**31),k0:0,t0:now()+3900,stop:null,
+    w:fresh?[0,0]:G.wins,t:fresh?[0,0]:G.tot,
+    cfg:{speed:CFG.speed,walls:CFG.walls,rounds:CFG.rounds,time:CFG.time,bonus:CFG.bonus}});
+}
+function setTL(t){t.q=TL?TL.q+1:1;applyTL(t);if(MODE==='host')send('tl',t);}
+function applyTL(t){
+  if(TL&&t.q<=TL.q)return;
+  const fresh=!TL||TL.r!==t.r;TL=t;
+  if(fresh)initRound();
+  const lim=t.stop!=null?t.stop:now()<t.t0?t.k0:Infinity;
+  if(G.ticks>lim)restore(lim);
+}
+function initRound(){
+  CFG=TL.cfg;INP=new Map();SNAP=new Map();lastN=0;
+  CUM=[0];for(let n=0;CUM[n]<CFG.time*1000;n++)CUM.push(CUM[n]+stepAt(n));
+  G={snakes:[mk(0),mk(1)],items:[],fx:[],tx:[],ticks:0,phase:'play',rng:TL.seed,nextBonus:0,wins:TL.w.slice(),tot:TL.t.slice(),round:TL.ro,last:null};
+  G.nextBonus=50+rr_(30);spawnFood();spawnFood();
+  SNAP.set(0,core());hideOv();hud();
+}
+function core(){
+  return JSON.stringify({k:G.ticks,ph:G.phase,sn:G.snakes.map(({nh,item,willGrow,...o})=>o),it:G.items,rg:G.rng,nb:G.nextBonus,w:G.wins,t:G.tot,l:G.last});
+}
+function load(str){
+  const o=JSON.parse(str);
+  Object.assign(G,{ticks:o.k,phase:o.ph,snakes:o.sn,items:o.it,rng:o.rg,nextBonus:o.nb,wins:o.w,tot:o.t,last:o.l});
+  for(const k of SNAP.keys())if(k>o.k)SNAP.delete(k);
+  SNAP.set(o.k,str);
+}
+function restore(k){const v=SNAP.get(k);if(v)load(v);return !!v;}
+function advance(to){
+  while(G.phase==='play'&&G.ticks<to){tick();SNAP.set(G.ticks,core());SNAP.delete(G.ticks-80);}
+}
+function replay(to){quiet=true;advance(to);quiet=false;hud();}
+function addInput(p,t,k,s){
+  if(!D[k]||!(t>0))return;
+  if(G.phase==='end'&&ovKey)return;                     // התוצאה כבר הוצגה
+  const back=t<=G.ticks;
+  if(back&&!SNAP.has(t-1))return;                       // ישן מדי; הסנכרון מהמארח יישר
+  const a=INP.get(t)||[];a.push({p,k,s});a.sort((x,y)=>x.p-y.p||x.s-y.s);INP.set(t,a);
+  if(back){const to=Math.max(G.ticks,Math.min(target(now()),TL.stop!=null?TL.stop:Infinity));restore(t-1);replay(to);}
+}
+function sync(){                                        // המארח שולח כל שנייה מצב מאושר
+  lastSync=performance.now();
+  const k=G.phase==='end'?G.ticks:Math.max(0,G.ticks-10),v=SNAP.get(k);
+  if(v)send('st',{r:TL.r,k,v});
+}
+function onSync(o){
+  if(!TL||o.r!==TL.r||SNAP.get(o.k)===o.v)return;
+  const cur=G.ticks;
+  if(o.k>cur&&!/"ph":"end"/.test(o.v))return;
+  fixes++;load(o.v);replay(cur);
+}
+let fixes=0;
 
 function mk(i){
   const x=i?W-5:4, y=i?H-9:8, dir=i?D.l:D.r, body=[];
   for(let k=0;k<3;k++)body.push({x:x-dir.x*k,y});
   return {i,body,dir,q:[],alive:true,score:0,grow:0,shield:0,slow:0,confuse:0,dbl:0,tog:false,mv:false};
 }
-function newMatch(){ G={wins:[0,0],tot:[0,0],round:0,paused:false,evq:[],gone:false}; startRound(); }
-function startRound(){
-  G.round++;pend=[];
-  Object.assign(G,{snakes:[mk(0),mk(1)],items:[],fx:[],tx:[],ticks:0,timeLeft:CFG.time,acc:0,phase:'count',count:3.99,lastN:0,endT:0,shown:false,goT:0,nextBonus:50+rnd(30),last:null,paused:false});
-  spawnFood();spawnFood();
-  hideOv(); hud(true); publish();
-}
 function freeCell(){
   const occ=new Set();
   G.snakes.forEach(s=>s.body.forEach(p=>occ.add(p.x+','+p.y)));
   G.items.forEach(p=>occ.add(p.x+','+p.y));
-  for(let n=0;n<300;n++){const x=rnd(W),y=rnd(H);if(!occ.has(x+','+y))return {x,y};}
+  for(let n=0;n<300;n++){const x=rr_(W),y=rr_(H);if(!occ.has(x+','+y))return {x,y};}
   return null;
 }
 function spawnFood(){const c=freeCell();if(c)G.items.push({t:'food',x:c.x,y:c.y,ttl:1e9});}
 function spawnBonus(){
   const c=freeCell();if(!c)return;
   let tot=0;BONUS_KEYS.forEach(k=>tot+=IT[k].w);
-  let r=Math.random()*tot,t=BONUS_KEYS[0];
+  let r=rng()*tot,t=BONUS_KEYS[0];
   for(const k of BONUS_KEYS){r-=IT[k].w;if(r<=0){t=k;break;}}
   G.items.push({t,x:c.x,y:c.y,ttl:90});
 }
 
-/* ---------- אפקטים: נוצרים אצל המארח, ונשלחים לאורח כאירועים ---------- */
+/* ---------- אפקטים ---------- */
 function burst(x,y,col,n,sp){
   if(G.fx.length>500)return;
   for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(.4+Math.random())*(sp||3);G.fx.push({x:(x+.5)*U,y:(y+.5)*U,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:col});}
@@ -499,32 +631,15 @@ function applyEvent(e){
     case 'dd':{const s=G.snakes[e.p];if(s)s.body.forEach(p=>burst(p.x,p.y,PAL[e.p].a,3,4));break;}
   }
 }
-function emit(e){
-  e.id=++EVID;G.evq.push(e);if(G.evq.length>14)G.evq.shift();
-  applyEvent(e);
-}
+function emit(e){if(!quiet)applyEvent(e);}
 
 /* ---------- קלט ---------- */
 function input(p,k){
-  if(!G||G.paused||G.phase==='end')return;
-  if(MODE==='guest'){Net.set_('in/'+(++inN),JSON.stringify({k:'d',d:k}));return;}
-  const now=performance.now();
-  queue(p,k,MODE==='host'?now+Dly:now);
-}
-function queue(p,k,at){
-  pend.push({p,k,at});
-  if(window.__snakeTest)window.__snakeTest.push({p,k,eff:Date.now()+(at-performance.now())});
-}
-let inN=0;
-function flushPending(now){
-  if(!pend.length||!G.snakes)return;
-  pend.sort((a,b)=>a.at-b.at);
-  while(pend.length&&pend[0].at<=now){
-    const e=pend.shift(),s=G.snakes[e.p];
-    if(!s||!s.alive)continue;
-    let d=D[e.k];if(s.confuse>0)d={x:-d.x,y:-d.y};
-    if(s.q.length<3)s.q.push(d);
-  }
+  if(!active())return;
+  const t=Math.max(G.ticks,target(now()+Dly))+1;       // אותה השהיה ואותו שעון לשני השחקנים
+  if(window.__snakeTest)window.__snakeTest.push({p,k,t});
+  if(MODE==='local'){addInput(p,t,k,++link.seq);return;}
+  const o={r:TL.r,t,k};send(p?'ig':'ih',o);addInput(p,t,k,o.s);
 }
 function buildPad(el,flipped,getP){
   /* הלוח של שחקן 2 על טלפון אחד מסובב ב־180°, אז החץ שנראה "למטה" שולח "למטה" */
@@ -558,9 +673,7 @@ addEventListener('keydown',e=>{
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault();});
 document.addEventListener('pointerdown',()=>ensureAudio(),{passive:true});
 
-/* ---------- לוגיקה (רצה רק אצל המארח / במצב טלפון אחד) ---------- */
-function stepMs(){return Math.max(55,SPEED[CFG.speed]-Math.min(35,Math.floor(G.ticks/25)*2));}
-
+/* ---------- לוגיקה ---------- */
 function eat(s,it){
   const o=G.snakes[1-s.i],def=IT[it.t];
   if(def.pts){const p=def.pts*(s.dbl>0?2:1);s.score+=p;emit({k:'tx',x:it.x,y:it.y,p:s.i,s:'+'+p});}
@@ -583,6 +696,10 @@ function eat(s,it){
 function tick(){
   G.ticks++;
   const S=G.snakes;
+  for(const e of INP.get(G.ticks)||[]){
+    const s=S[e.p];let d=D[e.k];if(s.confuse>0)d={x:-d.x,y:-d.y};
+    if(s.q.length<3)s.q.push(d);
+  }
   for(const s of S){if(s.slow>0)s.slow--;if(s.confuse>0)s.confuse--;if(s.dbl>0)s.dbl--;}
   G.items=G.items.filter(it=>--it.ttl>0);
   for(const s of S){
@@ -629,10 +746,10 @@ function tick(){
   if(!S[0].alive||!S[1].alive){endRound('die');return;}
   while(G.items.filter(i=>i.t==='food').length<2)spawnFood();
   if(CFG.bonus&&--G.nextBonus<=0){
-    G.nextBonus=55+rnd(45);
+    G.nextBonus=55+rr_(45);
     if(G.items.filter(i=>i.t!=='food').length<2)spawnBonus();
   }
-  hud();publish();
+  if(CUM[G.ticks]>=CFG.time*1000)endRound('time');
 }
 
 function endRound(reason){
@@ -643,77 +760,24 @@ function endRound(reason){
     reason=(a[0].alive&&a[1].alive)?'time':'both';
     w=a[0].score>a[1].score?0:a[1].score>a[0].score?1:-1;
   }
-  G.phase='end';G.endT=0;G.shown=false;G.last={w,reason};
+  G.phase='end';G.last={w,reason};
   if(w>=0)G.wins[w]++;
   G.tot[0]+=a[0].score;G.tot[1]+=a[1].score;
   a.forEach(s=>{if(!s.alive)emit({k:'dd',p:s.i});});
   if(a.some(s=>!s.alive)){emit({k:'sf',n:'die'});emit({k:'vb',n:160});}else emit({k:'sf',n:'beep'});
-  hud(true);publish();
 }
 
-/* ---------- פרסום המצב לאורח (המארח בלבד) ---------- */
-const PHC=['count','play','end'],RSC=['die','time','both'];
-let lastPub=0;
-function publish(){
-  if(MODE!=='host'||!Net.code||!G||!G.snakes)return;
-  lastPub=performance.now();
-  const st={
-    p:PHC.indexOf(G.phase),ps:G.paused?1:0,ro:G.round,w:G.wins,t:G.tot,
-    c:Math.round(Net.srv()+Math.max(0,G.count)*1000),
-    e:Math.round(Net.srv()+Math.max(0,G.timeLeft)*1000),tl:+G.timeLeft.toFixed(2),
-    sn:G.snakes.map(s=>({b:s.body.map(c=>c.x+c.y*32),d:dirIdx(s.dir),a:s.alive?1:0,s:s.score,f:[s.shield,s.slow,s.confuse,s.dbl]})),
-    it:G.items.map(i=>[ITK.indexOf(i.t),i.x,i.y,Math.min(i.ttl,999)]),
-    lw:G.last?[G.last.w,RSC.indexOf(G.last.reason)]:0,
-    ev:G.evq,D:Dly,g:G.gone?1:0
-  };
-  Net.set_('st',JSON.stringify(st));
-}
-
-/* ---------- קבלת מצב אצל האורח ---------- */
-let lastRx=0,lastEv=0;
-function onState(str){
-  if(!str||MODE!=='guest')return;
-  let o;try{o=JSON.parse(str)}catch(e){return}
-  lastRx=performance.now();
-  const prev=G;
-  const g={
-    snakes:o.sn.map((s,i)=>({i,body:s.b.map(v=>({x:v%32,y:(v/32)|0})),dir:DIRS[s.d],alive:!!s.a,score:s.s,shield:s.f[0],slow:s.f[1],confuse:s.f[2],dbl:s.f[3]})),
-    items:o.it.map(a=>({t:ITK[a[0]],x:a[1],y:a[2],ttl:a[3]})),
-    fx:prev?prev.fx:[],tx:prev?prev.tx:[],evq:[],
-    phase:PHC[o.p],paused:!!o.ps,wins:o.w,tot:o.t,round:o.ro,
-    cnEnd:o.c,tlEnd:o.e,tlFrozen:o.tl,timeLeft:o.tl,
-    last:o.lw?{w:o.lw[0],reason:RSC[o.lw[1]]}:null,gone:!!o.g,
-    lastN:prev?prev.lastN:0,goT:prev?prev.goT:0,endSeen:prev?prev.endSeen:0,shown:prev?prev.shown:false,ticks:0
-  };
-  if(prev&&prev.phase!==g.phase){
-    g.endSeen=0;g.shown=false;
-    if(g.phase==='play'){g.goT=500;SFX.go();}
-    if(g.phase==='count'){g.lastN=0;}
-  }
-  if(!prev||(prev.round!==g.round)){g.endSeen=0;g.shown=false;}
-  Dly=o.D||Dly;
-  G=g;
-  for(const e of o.ev)if(e.id>lastEv){lastEv=e.id;applyEvent(e);}
-  if(screen==='game')hud();
-}
-
-/* ---------- מארח: קבלת קלט ופקודות מהאורח ---------- */
-function onGuestIn(snap){
-  const v=snap.val();
-  try{snap.ref.remove();}catch(e){}
-  if(!v||MODE!=='host'||!G)return;
-  let o;try{o=JSON.parse(v)}catch(e){return}
-  if(o.k==='d'){
-    if(G.paused||G.phase==='end'||!D[o.d])return;
-    queue(1,o.d,performance.now()+Math.max(0,Dly-LgOne));
-  }else if(o.k==='c')ctl(o.a);
-}
+/* ---------- פקודות מהאורח ---------- */
 function ctl(a){
   if(!G)return;
   if(a==='pause')togglePause(true);
   else if(a==='resume')togglePause(false);
-  else if(a==='next'){if(G.phase==='end'){if(CFG.rounds>1&&!(G.last&&G.last.w>=0&&G.wins[G.last.w]>=need()))startRound();else newMatch();}}
-  else if(a==='again')newMatch();
+  else if(a==='next'){if(G.phase==='end')nextRound();}
+  else if(a==='again'){if(G.phase==='end')nextRound();}
+}
+function nextRound(){
+  const w=G.last?G.last.w:-1;
+  if(CFG.rounds>1&&!(w>=0&&G.wins[w]>=need()))startRound();else newMatch();
 }
 
 /* ---------- שכבות ---------- */
@@ -724,7 +788,6 @@ function hideOv(onlyGhost){if(onlyGhost&&!ov.classList.contains('ghost'))return;
 function showEnd(){
   const {w,reason}=G.last,over=w>=0&&G.wins[w]>=need(),a=G.snakes;
   const bs=`<div class="bigscore"><b class="c0">${G.wins[0]}</b><i>:</i><b class="c1">${G.wins[1]}</b></div>`;
-  const canCtl=MODE!=='guest';
   if(over){
     const wk=G.round+'|'+G.wins.join();if(winFor!==wk){winFor=wk;SFX.win();}
     showOv(`<div class="kick">המנצח</div><div class="ovt big c${w}">${esc(pname(w))}</div>${bs}
@@ -744,7 +807,7 @@ function showEnd(){
     <button class="btn ghost" data-act="menu">יציאה</button>`);
 }
 function pauseHtml(){
-  if(G&&G.gone&&MODE==='host')return `<div class="kick">החבר התנתק</div><div class="ovt">המשחק מושהה</div>
+  if(gone&&MODE==='host')return `<div class="kick">החבר התנתק</div><div class="ovt">המשחק מושהה</div>
     <div class="ovs">ממתינים שהחבר יחזור לחדר</div>
     <button class="btn ghost" data-act="menu">יציאה</button>`;
   return `<div class="kick">מושהה</div><div class="ovt">הפסקה</div>
@@ -757,27 +820,28 @@ function lostHtml(msg){
     <button class="btn primary" data-act="menu">יציאה</button>`;
 }
 function togglePause(force){
-  if(!G||!(G.phase==='count'||G.phase==='play'))return;
-  const to=force===undefined?!G.paused:force;
-  if(MODE==='guest'){Net.set_('in/'+(++inN),JSON.stringify({k:'c',a:to?'pause':'resume'}));return;}
-  if(to===G.paused)return;
-  G.paused=to;
-  if(to)showOv(pauseHtml());else hideOv();
-  publish();
+  if(!G||!TL||G.phase==='end')return;
+  const on=TL.stop!=null,to=force===undefined?!on:force;
+  if(to===on)return;
+  if(MODE==='guest'){send('cl',{a:to?'pause':'resume'});return;}
+  if(to){
+    const t=now();
+    setTL({...TL,stop:t<TL.t0?TL.k0:MODE==='local'?G.ticks:Math.max(G.ticks,target(t+Dly)+1)});
+  }else{
+    if(gone)return;
+    advance(TL.stop);
+    setTL({...TL,k0:Math.min(TL.stop,G.ticks),stop:null,t0:now()+2900});
+  }
 }
 ov.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   ensureAudio();
   const a=b.dataset.act;
   if(a==='menu'){leaveGame();return;}
-  if(MODE==='guest'){
-    if(a==='resume')Net.set_('in/'+(++inN),JSON.stringify({k:'c',a:'resume'}));
-    else if(a==='next'||a==='again')Net.set_('in/'+(++inN),JSON.stringify({k:'c',a}));
-    return;
-  }
+  if(MODE==='guest'){if(a==='resume'||a==='next'||a==='again')send('cl',{a});return;}
   if(a==='resume')togglePause(false);
-  else if(a==='restart'||a==='again'){newMatch();}
-  else if(a==='next'){if(CFG.rounds>1)startRound();else newMatch();}
+  else if(a==='restart')newMatch();
+  else if(a==='next'||a==='again')nextRound();
 });
 
 /* ---------- ניווט ---------- */
@@ -801,13 +865,13 @@ function goBack(){
   show('menu');
 }
 async function leaveRoom(){
-  const wasGuest=lobbyRole==='guest'||MODE==='guest';
   clearInterval(pingT);
-  await Net.leave();
-  lobbyRole=null;MODE='local';M=null;G=null;hideOv();
+  const bye=Net.leave();
+  lobbyRole=null;MODE='local';M=null;G=null;TL=null;gone=away=left=false;resetLink();hideOv();
   setPads();
   show('menu');
   try{history.replaceState({s:'menu'},'');}catch(e){}
+  await bye;
 }
 function leaveGame(){
   if(MODE!=='local'){leaveRoom();return;}
@@ -819,7 +883,7 @@ try{history.replaceState({s:'menu'},'');}catch(e){}
 addEventListener('popstate',()=>{
   if(leaving){leaving=false;show('menu');return;}
   if(screen==='game'){
-    if(G&&!G.paused&&(G.phase==='count'||G.phase==='play')){
+    if(active()){
       togglePause(true);
       try{history.pushState({s:'game'},'');}catch(e){}
     }else if(MODE!=='local'){leaveRoom();}
@@ -830,7 +894,7 @@ addEventListener('popstate',()=>{
   if(screen==='settings'&&lobbyRole==='host'){show('lobby');return;}
   show('menu');
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game'&&MODE!=='guest')togglePause(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game')togglePause(true);});
 
 function setPads(){
   const online=MODE!=='local';
@@ -866,7 +930,7 @@ $('#joinRoom').onclick=async()=>{
   }catch(e){Net.code=null;rerr(e.message==='perm'?'אין הרשאת כתיבה ל־Firebase בנתיב snake. צריך לעדכן את הכללים.':e.message);}
   busy(false);
 };
-let pingT=null,hostWatch=0;
+let pingT=null;
 function enterLobby(code){
   $('#lcode').textContent=code;
   const link=location.origin+location.pathname+'?r='+code;
@@ -874,26 +938,23 @@ function enterLobby(code){
   $('#shareCopy').onclick=()=>{try{navigator.clipboard.writeText(link).then(()=>toast('הקישור הועתק'),()=>toast(link));}catch(e){toast(link);}};
   $('#shareRow').hidden=lobbyRole!=='host';
   $('#lstart').hidden=$('#lset').hidden=lobbyRole!=='host';
-  M=null;guestSeenId=null;winFor='';lat.rtts=[];lat.one=0;lat.jit=0;lat.sent={};lat.n=0;lastEv=0;inN=0;
+  M=null;TL=null;G=null;gone=away=left=false;guestSeenId=null;winFor='';resetLink();
   Net.stopListen();
   Net.on('m','value',s=>onMeta(s.val()));
   Net.on('on','value',s=>onPresence(s.val()||{}));
-  if(lobbyRole==='host'){
-    Net.on('in','child_added',onGuestIn);
-    Net.on('pg','value',s=>onPing(s.val()));
-  }else{
-    Net.on('st','value',s=>onState(s.val()));
-    Net.on('po','value',s=>onPong(s.val()));
-  }
+  const host=lobbyRole==='host';
+  for(const k of host?['ig','cl']:['ih'])Net.on(k,'child_added',s=>{recv(k,s.val());});
+  for(const k of host?['pg']:['tl','st','po'])Net.on(k,'value',s=>recv(k,s.val()));
+  Net.on(host?'rtc/a':'rtc/o','value',s=>(host?rtcOnAnswer:rtcOnOffer)(s.val()));
   clearInterval(pingT);
-  if(lobbyRole==='guest'){pingT=setInterval(pingTick,800);pingTick();}
+  if(!host){pingT=setInterval(ping,500);ping();}
   renderLobby();
   nav('lobby');
 }
 function onMeta(v){
   if(v===null){
     if(!Net.code)return;
-    if(screen==='game'){showOv(lostHtml('המארח סגר את החדר'));return;}
+    if(screen==='game'){left=true;return;}
     if(screen==='lobby'){toast('המארח סגר את החדר');leaveRoom();}
     return;
   }
@@ -901,10 +962,10 @@ function onMeta(v){
   if(lobbyRole==='guest'){
     NAMES=[M.h.n,M.g?M.g.n:'שחקן 2'];
     if(M.st==='game'&&M.set){
-      CFG=M.set;
-      if(screen!=='game'){MODE='guest';MYI=1;setPads();lastRx=performance.now();show('game');try{history.pushState({s:'game'},'');}catch(e){}}
-    }else if(M.st==='lobby'&&screen==='game'){G=null;hideOv();MODE='local';show('lobby');}
-  }
+      if(screen!=='game'){MODE='guest';MYI=1;setPads();show('game');try{history.pushState({s:'game'},'');}catch(e){}}
+    }
+  }else if(M.g){if(link.peer!==M.g.id){resetLink();link.peer=M.g.id;rtcOffer(M.g.id);}}
+  else{link.peer=null;if(MODE==='host'&&screen==='game')left=true;}
   if(screen==='lobby')renderLobby();
 }
 function onPresence(on){
@@ -912,11 +973,11 @@ function onPresence(on){
   if(lobbyRole==='host'&&M.g){
     const here=!!on[M.g.id];
     if(!here&&guestSeenId===M.g.id){
-      if(screen==='game'&&G&&MODE==='host'){G.gone=true;if(!G.paused)togglePause(true);else{showOv(pauseHtml());publish();}}
+      if(screen==='game'&&MODE==='host')away=true;
       else if(screen==='lobby')Net.txn(Net.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);o.g=null;return JSON.stringify(o);}).catch(()=>{});
     }else if(here){
       guestSeenId=M.g.id;
-      if(G&&G.gone&&screen==='game'){G.gone=false;if(G.paused){showOv(pauseHtml());publish();}}
+      away=false;
     }
   }
 }
@@ -936,6 +997,7 @@ const describe=c=>['מהירות '+({1:'רגילה',2:'מהירה',3:'מטורפ
 $('#lset').onclick=()=>nav('settings');
 $('#lstart').onclick=async()=>{
   if(!M||!M.g)return;
+  if(M.g.v!==PROTO){toast('לחבר יש גרסה ישנה. שיסגור ויפתח את המשחק מחדש');return;}
   ensureAudio();$('#lstart').disabled=true;
   try{
     await Net.txn(Net.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);o.st='game';o.set={speed:set.speed,walls:set.walls,rounds:set.rounds,time:set.time,bonus:set.bonus};return JSON.stringify(o);});
@@ -948,7 +1010,7 @@ $('#lstart').onclick=async()=>{
 
 /* ---------- תפריט ---------- */
 $('#start').onclick=()=>{
-  ensureAudio();MODE='local';MYI=0;CFG=set;
+  ensureAudio();lobbyRole=null;resetLink();TL=null;G=null;MODE='local';MYI=0;CFG=set;
   NAMES=[(set.n1||'').trim()||'שחקן 1',(set.n2||'').trim()||'שחקן 2'];
   setPads();nav('game');newMatch();
 };
@@ -1004,11 +1066,11 @@ function hud(){
     setHTML($('#f'+i),c);
   }
   setText($('#rnd'),CFG.rounds>1?'סיבוב '+G.round:'');
-  setText($('#lat'),MODE==='local'?'':'השהיה '+Dly+'ms');
+  setText($('#lat'),MODE==='local'?'':(dcUp()?'ישיר ':'שרת ')+Dly+'ms');
   hudTime();
 }
 function hudTime(){
-  const t=Math.max(0,Math.ceil(G.timeLeft));
+  const t=Math.max(0,Math.ceil(CFG.time-CUM[G.ticks]/1000));
   setText($('#timer'),t);
   $('#timer').classList.toggle('low',t<=10&&G.phase==='play');
 }
@@ -1105,62 +1167,48 @@ function fxStep(dt){
   for(const t of G.tx)t.l-=dt/950;
   G.tx=G.tx.filter(t=>t.l>0);
 }
-function hostFrame(dt,ts){
-  if(!G.paused){
-    if(G.goT>0){G.goT-=dt;if(G.goT<=0)hideOv(true);}
-    if(G.phase==='count'){
-      G.count-=dt/1000;
-      const n=Math.ceil(G.count);
-      if(n>0){
-        if(n!==G.lastN){G.lastN=n;SFX.beep();}
-        showOv(`<div class="cnt">${n}</div>`,true);
-      }else{
-        G.phase='play';G.goT=500;SFX.go();
-        showOv('<div class="cnt go">קדימה!</div>',true);publish();
-      }
-    }else if(G.phase==='play'){
-      G.timeLeft-=dt/1000;
-      flushPending(performance.now());
-      G.acc+=dt;let step=stepMs(),n=0;
-      while(G.acc>=step&&G.phase==='play'&&n<5){G.acc-=step;flushPending(performance.now());tick();n++;if(G.phase==='play')step=stepMs();}
-      if(G.phase==='play'&&G.timeLeft<=0){G.timeLeft=0;endRound('time');}
-      else hudTime();
-    }else if(G.phase==='end'){
-      G.endT+=dt;
-      if(G.endT>1400&&!G.shown){G.shown=true;showEnd();}
-    }
-    fxStep(dt);
-  }
-  if(MODE==='host'&&ts-lastPub>1000)publish();
+function overlays(t){
+  if(left){showOv(lostHtml(MODE==='guest'?'המארח סגר את החדר':'החבר יצא מהחדר'));return;}
+  if(MODE==='guest'&&performance.now()-link.rx>5000){showOv(lostHtml('החיבור למארח נותק'));return;}
+  if(G.phase==='end'){if(t-timeOf(G.ticks)>1400)showEnd();else hideOv();return;}
+  if(TL.stop!=null){if(G.ticks>=TL.stop)showOv(pauseHtml());return;}
+  if(t<TL.t0){
+    const n=Math.min(3,Math.ceil((TL.t0-t)/1000));
+    if(n!==lastN){lastN=n;SFX.beep();}
+    showOv(`<div class="cnt">${n}</div>`,true);
+  }else if(t-TL.t0<500){
+    if(lastN){lastN=0;SFX.go();}
+    showOv('<div class="cnt go">קדימה!</div>',true);
+  }else hideOv();
 }
-function guestFrame(dt,ts){
-  const now=performance.now();
-  if(G.paused)G.timeLeft=G.tlFrozen;else if(G.phase==='play')G.timeLeft=Math.max(0,(G.tlEnd-Net.srv())/1000);
-  if(now-lastRx>5000){showOv(lostHtml('החיבור למארח נותק'));return;}
-  if(G.paused){showOv(pauseHtml());}
-  else if(G.phase==='count'){
-    const n=Math.ceil((G.cnEnd-Net.srv())/1000);
-    if(n>0){if(n!==G.lastN){G.lastN=n;SFX.beep();}showOv(`<div class="cnt">${n}</div>`,true);}
-    else showOv('<div class="cnt go">...</div>',true);
-  }else if(G.phase==='play'){
-    if(G.goT>0){G.goT-=dt;showOv('<div class="cnt go">קדימה!</div>',true);}
-    else hideOv();
-  }else if(G.phase==='end'){
-    if(!G.endSeen)G.endSeen=now;
-    if(now-G.endSeen>1400&&G.last){showEnd();}
-    else hideOv();
+function frame(dt){
+  const t=now(),k=G.ticks;
+  const to=Math.min(t<TL.t0?TL.k0:target(t),TL.stop!=null?TL.stop:Infinity);
+  if(to-k>6)replay(to);else advance(to);
+  if(MODE==='host'){
+    gone=away||performance.now()-link.rx>5000;
+    if(gone)togglePause(true);
+    if(performance.now()-lastSync>1000)sync();
   }
-  fxStep(dt);hudTime();
+  if(window.__snakeTick&&G.ticks!==k)window.__snakeTick.push([G.ticks,performance.timeOrigin+performance.now()]);
+  fxStep(dt);hud();overlays(t);
 }
 let lastTs=0;
 function loop(ts){
   requestAnimationFrame(loop);
   const dt=Math.min(100,ts-(lastTs||ts));lastTs=ts;
-  if(screen!=='game'||!G||!G.snakes)return;
-  if(MODE==='guest')guestFrame(dt,ts);else hostFrame(dt,ts);
+  if(screen!=='game'||!G||!TL)return;
+  frame(dt);
   draw(ts);
 }
 requestAnimationFrame(loop);
+
+/* ---------- עדכון אוטומטי: בפתיחה, אם באתר יש גרסה חדשה יותר — נטענים מחדש פעם אחת ---------- */
+const VER=5;
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{
+  const q=new URLSearchParams(location.search);
+  if(o.v>VER&&q.get('u')!==String(o.v)&&(screen==='menu'||screen==='remote')&&!Net.code){q.set('u',o.v);location.replace(location.pathname+'?'+q);}
+}).catch(()=>{});
 
 /* ---------- כניסה מקישור (?r=1234) ---------- */
 try{
@@ -1168,7 +1216,7 @@ try{
   if(r&&/^\d{4}$/.test(r)){$('#rcode').value=r;show('remote');history.replaceState({s:'remote'},'');
     if(set.rn&&set.rn.trim())setTimeout(()=>$('#joinRoom').click(),50);}
 }catch(e){}
-window.__snake={get G(){return G},get MODE(){return MODE},get Dly(){return Dly},Net};
+window.__snake={now,core,link,SN:k=>SNAP.get(k),get TL(){return TL},get fixes(){return fixes},get via(){return dcUp()?'dc':'fb'},get G(){return G},get MODE(){return MODE},get Dly(){return Dly},Net};
 })();
 </script>
 </body>

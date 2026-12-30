@@ -1,0 +1,21 @@
+{
+  "appId": "com.chaiapps.triviabreslov",
+  "appName": "טריוויה ברסלב",
+  "webDir": "www",
+  "server": {
+    "url": "https://emona501-prog.github.io/trivia-breslov/",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "android": {
+    "backgroundColor": "#0b1430"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#0b1430",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
+  }
+}

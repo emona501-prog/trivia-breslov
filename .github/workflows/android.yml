@@ -1,0 +1,84 @@
+# בונה APK חתום של "טריוויה ברסלב" ומפרסם אותו בעמוד ההורדות (Releases).
+# רץ כשמשתנים קובצי האנדרואיד, או בלחיצה ידנית (Actions ← Build APK ← Run workflow).
+# האפליקציה טוענת את האתר החי, ולכן עדכוני תוכן רגילים לא דורשים APK חדש.
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'apk-version.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: בדיקת מפתח החתימה
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          P="$(printf '%s' "$KEYSTORE_PASS" | tr -d ' \r\n\t')"
+          if [ -z "$P" ]; then echo "::error::חסר הסוד KEYSTORE_PASS (Settings ← Secrets and variables ← Actions)"; exit 1; fi
+          echo "::add-mask::$P"
+          K="$RUNNER_TEMP/release.jks"
+          ENC=android/trivia-release.jks.enc
+          if [ ! -f "$ENC" ]; then
+            # בנייה ראשונה: יוצרים מפתח חתימה חדש עם הסיסמה מהסודות, ושומרים אותו מוצפן בפרויקט
+            if [ ${#P} -lt 8 ]; then echo "::error::הסיסמה KEYSTORE_PASS קצרה מדי – צריך לפחות 8 תווים"; exit 1; fi
+            keytool -genkeypair -keystore "$K" -storetype PKCS12 -alias trivia -keyalg RSA -keysize 2048 -validity 10950 -storepass "$P" -keypass "$P" -dname "CN=Chai Apps, O=Chai Apps, C=IL" >/dev/null 2>&1
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$K" -out "$ENC" -pass pass:"$P"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$ENC"
+            git commit -m "Add encrypted signing key [skip ci]"
+            git push
+            echo "::notice::נוצר מפתח חתימה חדש ונשמר מוצפן בפרויקט"
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC" -out "$K" -pass pass:"$P" 2>/dev/null || true
+          fi
+          keytool -list -keystore "$K" -storepass "$P" >/dev/null 2>&1 || { echo "::error::הסיסמה KEYSTORE_PASS לא תואמת למפתח השמור – צריך להדביק בסודות את אותה סיסמה שנבחרה בפעם הראשונה"; exit 1; }
+          echo "KS_PASS=$P" >> "$GITHUB_ENV"
+          echo "::notice::מפתח החתימה תקין"
+      - run: npm install
+      - name: גרסה וקובצי האתר
+        id: ver
+        run: |
+          V=$(jq -r .version apk-version.json)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          mkdir -p www
+          cp index.html manifest.webmanifest version.json icon-192.png icon-512.png www/
+      - run: npx cap sync android
+      - name: בניית APK חתום
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASS: ${{ env.KS_PASS }}
+          VERSION_NAME: ${{ steps.ver.outputs.v }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log" || { M=$(grep -v "^\s*$" "$RUNNER_TEMP/gradle.log" | grep -B30 -A12 "What went wrong" | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g'); echo "::error title=gradle::$M"; exit 1; }
+      - name: שם הקובץ
+        run: cp android/app/build/outputs/apk/release/app-release.apk trivia-breslov.apk
+      - name: פרסום בעמוד ההורדות
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-v${{ steps.ver.outputs.v }}
+          name: טריוויה ברסלב לאנדרואיד ${{ steps.ver.outputs.v }}
+          body_path: APK_NOTES.md
+          files: trivia-breslov.apk
+          make_latest: true

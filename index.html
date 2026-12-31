@@ -1583,11 +1583,18 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({G:Object.assign({},G,{done:false,last:nu
 if(hot&&hot.ready)hot.ready(boot); else boot((hot&&hot.data)||{});
 
 // ===== עדכון אוטומטי: בודק גרסה בפתיחה ובחזרה למשחק, ומרענן רק במסך הבית. בכל עדכון מעלים את VER כאן וגם ב-version.json =====
-const VER=9; let newV=0;
+const VER=10; let newV=0;
 function tryUpdate(){ if(newV<=VER||G.scr!=='home'||MP.room)return; try{ if(sessionStorage.getItem('bt.up')===String(newV))return; sessionStorage.setItem('bt.up',newV) }catch(e){return}
   location.replace(location.pathname+'?v='+newV); }
 async function checkUpdate(){ try{ newV=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v||0; tryUpdate() }catch(e){} }
 checkUpdate(); document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()}); $('back').addEventListener('click',tryUpdate); $('toHome').addEventListener('click',tryUpdate);
+
+// ===== שמירה במכשיר לעבודה בלי אינטרנט (sw.js) =====
+if('serviceWorker' in navigator&&!window.claude&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{
+    const keep=()=>r.active&&r.active.postMessage({keep:[...new Set([...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.href).concat(performance.getEntriesByType('resource').map(x=>x.name)))]});
+    keep(); setTimeout(keep,4000);
+  }).catch(()=>{}) });
 </script>
 </body>
 </html>

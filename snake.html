@@ -1272,7 +1272,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------- עדכון אוטומטי: בפתיחה, אם באתר יש גרסה חדשה יותר — נטענים מחדש פעם אחת ---------- */
-const VER=12;
+const VER=13;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{
   const q=new URLSearchParams(location.search);
   if(o.v>VER&&q.get('u')!==String(o.v)&&(screen==='menu'||screen==='remote')&&!Net.code){q.set('u',o.v);location.replace(location.pathname+'?'+q);}

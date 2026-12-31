@@ -1565,7 +1565,9 @@ setInterval(mpTick,250);
 $('lvNo').onclick=()=>{$('leave').hidden=true};
 $('lvYes').onclick=()=>{$('leave').hidden=true;leaveRoom();show('home')};
 // מסד הנתונים חסום בתוך Claude, לכן הכניסה למשחק מרחוק מופיעה רק באתר עצמו
-const MP_OK=!window.claude&&/^http/.test(location.protocol);
+// האפליקציה ליחיד (trivia-solo.apk) נפתחת עם ?solo=1: בלי משחק מרחוק ובלי קישור למשחקים המשותפים
+const SOLO=!!window.SOLO||/[?&]solo=1/.test(location.search); if(SOLO)$('more').hidden=true;
+const MP_OK=!SOLO&&!window.claude&&/^http/.test(location.protocol);
 if(MP_OK){ $('mpc').hidden=false; $('mpc').onclick=openMP; }
 
 // ===== הפעלה ושחזור אחרי עדכון גרסה =====
@@ -1583,9 +1585,9 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({G:Object.assign({},G,{done:false,last:nu
 if(hot&&hot.ready)hot.ready(boot); else boot((hot&&hot.data)||{});
 
 // ===== עדכון אוטומטי: בודק גרסה בפתיחה ובחזרה למשחק, ומרענן רק במסך הבית. בכל עדכון מעלים את VER כאן וגם ב-version.json =====
-const VER=12; let newV=0;
+const VER=13; let newV=0;
 function tryUpdate(){ if(newV<=VER||G.scr!=='home'||MP.room)return; try{ if(sessionStorage.getItem('bt.up')===String(newV))return; sessionStorage.setItem('bt.up',newV) }catch(e){return}
-  location.replace(location.pathname+'?v='+newV); }
+  location.replace(location.pathname+'?v='+newV+(SOLO?'&solo=1':'')); }
 async function checkUpdate(){ try{ newV=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v||0; tryUpdate() }catch(e){} }
 checkUpdate(); document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()}); $('back').addEventListener('click',tryUpdate); $('toHome').addEventListener('click',tryUpdate);
 

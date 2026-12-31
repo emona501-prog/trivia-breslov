@@ -1,0 +1,72 @@
+# אפליקציית הטריוויה למשחק יחיד: אותו פרויקט אנדרואיד, במזהה נפרד ועם ?solo=1. קישור קבוע: releases/download/trivia-solo/trivia-solo.apk
+name: Build Solo APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/trivia-solo.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: בדיקת מפתח החתימה
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          P="$(printf '%s' "$KEYSTORE_PASS" | tr -d ' \r\n\t')"
+          if [ -z "$P" ]; then echo "::error::חסר הסוד KEYSTORE_PASS (Settings ← Secrets and variables ← Actions)"; exit 1; fi
+          echo "::add-mask::$P"
+          K="$RUNNER_TEMP/release.jks"
+          ENC=android/trivia-release.jks.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC" -out "$K" -pass pass:"$P" 2>/dev/null || true
+          keytool -list -keystore "$K" -storepass "$P" >/dev/null 2>&1 || { echo "::error::הסיסמה KEYSTORE_PASS לא תואמת למפתח השמור – צריך להדביק בסודות את אותה סיסמה שנבחרה בפעם הראשונה"; exit 1; }
+          echo "KS_PASS=$P" >> "$GITHUB_ENV"
+          echo "::notice::מפתח החתימה תקין"
+      - run: npm install
+      - name: גרסה וקובצי האתר
+        id: ver
+        run: |
+          V=$(jq -r .version apk-version.json)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          mkdir -p www
+          cp index.html manifest.webmanifest version.json icon-192.png icon-512.png www/
+      - name: גרסה ליחיד (מזהה ושם נפרדים, בלי משחק מרחוק)
+        run: |
+          sed -i 's/com.chaiapps.triviabreslov/com.chaiapps.triviasolo/; s/טריוויה ברסלב/טריוויה ברסלב ליחיד/; s#trivia-breslov/"#trivia-breslov/?solo=1"#' capacitor.config.json
+          sed -i 's/applicationId "com.chaiapps.triviabreslov"/applicationId "com.chaiapps.triviasolo"/' android/app/build.gradle
+          sed -i 's/>טריוויה ברסלב</>טריוויה ברסלב ליחיד</; s/com.chaiapps.triviabreslov/com.chaiapps.triviasolo/' android/app/src/main/res/values/strings.xml
+          sed -i '0,/<script>/s//<script>window.SOLO=1<\/script><script>/' www/index.html
+          grep -q 'window.SOLO=1' www/index.html && grep -q 'solo=1' capacitor.config.json
+      - run: npx cap sync android
+      - name: בניית APK חתום
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASS: ${{ env.KS_PASS }}
+          VERSION_NAME: ${{ steps.ver.outputs.v }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log" || { M=$(grep -v "^\s*$" "$RUNNER_TEMP/gradle.log" | grep -B30 -A12 "What went wrong" | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g'); echo "::error title=gradle::$M"; exit 1; }
+      - name: שם הקובץ
+        run: cp android/app/build/outputs/apk/release/app-release.apk trivia-solo.apk
+      - name: פרסום בעמוד ההורדות
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: trivia-solo
+          name: טריוויה ברסלב ליחיד לאנדרואיד ${{ steps.ver.outputs.v }}
+          body: "טריוויה ברסלב למי שמשחק לבד. מורידים את הקובץ trivia-solo.apk ומתקינים. המשחק מתעדכן לבד מהאתר."
+          files: trivia-solo.apk
+          make_latest: false

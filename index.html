@@ -74,9 +74,40 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
     <p>תולדות רבנו הקדוש, תלמידיו ואנשי שלומנו לדורותיהם</p>
     <div class="orn"><i></i><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg><i></i></div>
   </div>
+  <button class="mpc lrn" id="lrn"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zM12 6v13"/></svg><span><b>שינון לפני המשחק</b><small id="lrnN"></small></span></button>
   <button class="mpc" id="mpc" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.500 19c.5-3.500 2.500-5.500 5.500-5.500s5 2 5.500 5.500M15.500 14c3 0 5 1.500 5.500 4.500"/></svg><span><b>משחק מרחוק עם חברים</b><small>תחרות חיה, כל אחד בטלפון שלו</small></span></button>
   <div class="cats" id="cats"></div>
   <a class="btn ghost" id="more" href="https://emona501-prog.github.io/mischakim/" style="margin-top:14px;text-align:center;text-decoration:none">עוד משחקים משותפים</a>
+</section>
+
+<!-- מסך שינון: נפתח רק ממסך הבית -->
+<style>
+.mpc.lrn{background:linear-gradient(160deg,#4a3413,#1b2250)}
+#learn h2{font-size:30px;margin:8px 0 2px;color:var(--gold2)}
+#learn .sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+.lbar{position:sticky;top:0;z-index:3;margin:0 -16px;padding:10px 16px;background:#111c42f5;border-bottom:1px solid var(--line)}
+.lrow{display:flex;gap:8px;align-items:center}.lrow .ic{flex:none}
+#lq{flex:1;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#0b1430;color:var(--ink);font:inherit;font-size:16px}
+#lq:focus{outline:2px solid var(--gold)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:#ffffff0a;font-size:14px;white-space:nowrap}
+.chips .on{border-color:var(--gold);background:#e2b85733;color:var(--gold2);font-weight:700}
+#lc{color:var(--mut);font-size:13px;margin:12px 0 4px}
+#ll h3{font-size:22px;color:var(--gold2);margin:22px 0 4px}
+.li{padding:15px 0;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 130px}
+.li .q{font-weight:500;font-size:16.500px;overflow-wrap:anywhere}
+.li .an{font-family:"Frank Ruhl Libre",serif;font-size:21px;font-weight:700;color:var(--gold2);line-height:1.35;margin-top:4px;overflow-wrap:anywhere}
+.li .x{color:#d5daee;font-size:14.500px;margin-top:3px}
+.li .s{color:var(--mut);font-size:13px;margin-top:6px}
+.li .rv1{margin-top:8px;padding:9px 16px;border-radius:12px;border:1px solid var(--gold);color:var(--gold2);font-size:14.500px}
+</style>
+<section id="learn" hidden>
+  <h2>שינון</h2>
+  <p class="sub">כל השאלות והתשובות עם המקורות. לומדים כאן, ואז נכנסים למשחק – בזמן המשחק השינון סגור.</p>
+  <div class="seg c2" id="lmode"><button class="opt" data-m="read">קריאה</button><button class="opt" data-m="test">בחינה עצמית</button></div>
+  <div class="lbar" style="margin-top:12px"><div class="lrow"><button class="ic" id="lback" aria-label="חזרה למסך הראשי"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><input id="lq" type="search" autocomplete="off" placeholder="חיפוש: שם, מקום, ספר" aria-label="חיפוש בשינון"></div><div class="chips" id="lchips"></div></div>
+  <div id="lc" role="status"></div>
+  <div id="ll"></div>
 </section>
 
 <!-- מסך הגדרת משחק -->
@@ -845,6 +876,293 @@ Q.push(
 );
 /*E2*/
 
+// ===== מקורות לשינון: לכל שאלה מראה מקום, לפי qKey של נוסח השאלה (שינוי בנוסח השאלה מחייב עדכון המפתח).
+// שאלה חדשה נכנסת לשינון לבד. המקור נלקח מכאן, ואם אין כאן – מהסוגריים שבסוף ההסבר (שורה חדשה: '...הסבר. (חיי מוהר"ן, אות קה)') =====
+/*SRC*/
+const SRC={};Object.entries({
+"חיי מוהר\"ן, אות ק\"ה":"8y8vgy 1dyqgl2 1s68zq 15uapyg 1gflh3j 16xvz12 mjjnvd",
+"חיי מוהר\"ן, אות ק\"ד":"h3yx5z 1a18t4a 173x8k9 1tcw4vj 1462kce",
+"שיח שרפי קודש, חלק ב', אות ש\"ח":"lxmpd5 2n4nn8",
+"שיח שרפי קודש, חלק ב', אות רס\"ב":"i80fof 1gjf4wg 919nfd abqzmg",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות כ\"א":"1b6a8wi",
+"חיי מוהר\"ן, אות תקנ\"ג":"1vj6shb",
+"חיי מוהר\"ן, אות ק\"ח":"4bqvnx",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות ה'":"yd5apv 2qgm67",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות ט\"ו":"m96006 kr5fi8 cw6xr6",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות י\"ט":"1wdoq37",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות י\"ד":"djs5bb",
+"חיי מוהר\"ן, אות קי\"ד":"1lfpns9 t52ck7 1uerh2c eotczm 1vkruxl 8fovnl 1toi6z0 1hiainq",
+"חיי מוהר\"ן, אות קכ\"ב":"114gf55 1pbpiq1",
+"חיי מוהר\"ן, אות קט\"ו":"1mj0x9r hw7tmd 114hurz",
+"כוכבי אור, חלק א'":"8ynofz",
+"ימי מוהרנ\"ת, חלק ראשון, אות י\"א":"nqblbe q6vujz awtmg8",
+"חיי מוהר\"ן, אות ל\"ט":"1ivg5sn",
+"ימי מוהרנ\"ת, חלק ראשון, אות ל\"ו":"1voljtl",
+"חיי מוהר\"ן, אות קס\"ז":"8c50j8 1jdq14v 1x11do7",
+"ימי מוהרנ\"ת, חלק ראשון, אות כ\"ו":"1aex2id w1gc2j",
+"ימי מוהרנ\"ת, חלק ראשון, אות מ\"ו":"17ebbd5",
+"ימי מוהרנ\"ת, חלק ראשון, אות נ'":"w7zx6b 1j7mc7i 1g3dhii",
+"חיי מוהר\"ן, אות קצ\"א":"17dxro6 xckd36 d34lod",
+"שיח שרפי קודש, חלק ג', אות קע\"ח":"a1i6ze",
+"ימי מוהרנ\"ת, חלק ראשון, אות ס\"ו":"1lblyel 9es5d3 1yar8sg 11t4zo3 bua07u",
+"חיי מוהר\"ן, אות נ\"ט":"1us8fua",
+"חיי מוהר\"ן, אות קס\"ב":"1je3pwy",
+"חיי מוהר\"ן, אות רכ\"ה":"f18lqy 1k26w1n",
+"סיפורי מעשיות, מעשה א'":"reowcz",
+"ימי מוהרנ\"ת, חלק ראשון, אות מ'":"woap1t",
+"שיח שרפי קודש, חלק ג', אות ק\"א":"1r45fpv",
+"ימי מוהרנ\"ת, חלק ראשון, אות א'":"12is0xp 1nqxb26 2axwb7 ng9moi 1nem6nj",
+"כוכבי אור, אנשי מוהר\"ן, אות א'":"12cb5c pgi8ih f88fqr 1m65ia4",
+"ימי מוהרנ\"ת, חלק ראשון, אות ב'":"1qd84cc 1e381qj 1wid7q4",
+"ימי מוהרנ\"ת, חלק ראשון, אות י\"ח":"9xup5m",
+"חיי מוהר\"ן, אות שס\"ט":"ojloh7",
+"שיח שרפי קודש, חלק א', אות תט\"ז":"1uza4u7",
+"ימי מוהרנ\"ת, הקדמה":"1c8a4l2 j0kq85 4yb4z8",
+"ליקוטי מוהר\"ן תנינא, תורה כ\"ה":"em2wn8 1qalt7g 1e74n7t zk6u0t a37jio",
+"עלים לתרופה":"1by4qqv",
+"כוכבי אור, אנשי מוהר\"ן, אות ז'":"2m7skf z2veq7 blal1s",
+"ימי מוהרנ\"ת, חלק ראשון, אות צ\"ט":"112l7z3 uax2b7 1ezzh22",
+"ימי מוהרנ\"ת, חלק ראשון, אות קי\"א":"1ovul4u",
+"ימי התלאות, אות כ\"ט":"ps8ndw",
+"ימי מוהרנ\"ת, חלק ראשון, אות ק\"י":"16chirh 1v23rc",
+"שיח שרפי קודש, חלק א', אות קצ\"ו":"13f14mo 1gtjom5",
+"שיח שרפי קודש, חלק א', אות קצ\"א":"1x2opam",
+"שיח שרפי קודש, חלק ב', אות תרל\"ב":"13dndzs",
+"כוכבי אור, אבני\"ה ברזל":"x62jse y9jc2h",
+"חיי מוהר\"ן, אות של\"ט":"i1fgol",
+"כוכבי אור, צוואת הרב מטשערין":"1hijcmi 19w5utk 1s2xmy3",
+"חיי מוהר\"ן, אות קס\"ט":"17v5yxk 15p640m i0hjee",
+"ימי שמואל, חלק ג', פרק יב":"17epc41",
+"כוכבי אור, אנשי מוהר\"ן, אות כ\"ד":"r82yq7",
+"כוכבי אור, אנשי מוהר\"ן, אות י\"ט":"1co85dj 1j7iad4",
+"שיח שרפי קודש, חלק א', אות שמ\"ט":"9fiyqf",
+"שיח שרפי קודש, חלק ג', אות קפ\"ד":"18rec1c tod3ep",
+"שיח שרפי קודש, חלק ג', אות קפ\"א":"1lzuqzn",
+"שיח שרפי קודש, חלק ג', אות תע\"ט":"gcgrq5 r8pjxx",
+"שיח שרפי קודש, חלק ג', אות שכ\"ו":"14mg6km gn5oiz c2ywgg",
+"שיח שרפי קודש, חלק ג', אות תקמ\"ח":"1oixxl7 1sm9njf 7hhi1e",
+"המכלול, ערך \"ליקוטי מוהר\"ן\"":"1vhsoxz",
+"טובות זכרונות":"1whu38b wxxou3",
+"ימי שמואל, חלק א', פרק סג":"164h2",
+"שיח שרפי קודש, חלק ד', אות ש\"פ":"at69rh 7qd2q1",
+"ימי שמואל, חלק א', פרק נט":"15m8gyw",
+"שיח שרפי קודש, מכתב רבי לוי יצחק בנדר בפתח הספר":"p3wiuu",
+"שיח שרפי קודש, חלק ג', אות תקצ\"ז":"1eh2acq",
+"שיח שרפי קודש, חלק ה', אות שס\"א":"1u9zwf7",
+"שיח שרפי קודש, חלק ד', אות תר\"ב":"a3jmx1",
+"שיח שרפי קודש, חלק ו', אות קפ\"ד":"3u9khm",
+"חיי מוהר\"ן, אות קכ\"ו":"s3oh1p 16w9tyz",
+"ימי מוהרנ\"ת, חלק ראשון, אות פ\"א":"16n2tya 1lsi0w",
+"שיחות הר\"ן, שיחה קמ\"א":"1vt7h7z 24p663 1fhe2sf",
+"ימי מוהרנ\"ת, חלק ראשון, אות י'":"1dus5kz ej5iyu",
+"טובות זכרונות, אות ח'":"p99by9 qinoh",
+"ליקוטי מוהר\"ן, שער דפוס ברסלב תקפ\"א":"160gj8",
+"המכלול, ערך \"ליקוטי תפילות\"":"ilyt4x",
+"כוכבי אור":"1ar58s9",
+"ימי מוהרנ\"ת, חלק שני, אות ג'":"1g90983",
+"סיפורי מעשיות, מעשה י\"ג":"1y1nwpr 8l9ykr",
+"ליקוטי מוהר\"ן תנינא, תורה כ\"ד":"1f8qwuh g9i06h",
+"ליקוטי מוהר\"ן תנינא, תורה ע\"ח":"owm7y6 56el21",
+"ליקוטי מוהר\"ן קמא, תורה רפ\"ב":"1kb85nd pj7yzw",
+"ליקוטי מוהר\"ן תנינא, תורה מ\"ח":"e07aym kx95mf",
+"ליקוטי מוהר\"ן תנינא, תורה קי\"ב":"1uq0qsw x41mj3",
+"חיי מוהר\"ן, אות מ\"ו":"o6t64c",
+"חיי מוהר\"ן, אות ת\"ג":"y8yngm",
+"שיח שרפי קודש, חלק ג', אות תמ\"ז":"iq4ils",
+"ליקוטי מוהר\"ן קמא, תורה א'":"l8635l",
+"שבחי הר\"ן, אות ג'":"ddtbpf",
+"שבחי הר\"ן, אות ב'":"nbk2w7",
+"שבחי הר\"ן, אות ד'":"1it9i88",
+"שבחי הר\"ן, אות ז'":"13fo5yp",
+"שבחי הר\"ן, אות ח'":"12uljr6",
+"שבחי הר\"ן, אות ט'":"1upd8nk",
+"שבחי הר\"ן, אות י'":"16q3gp6",
+"שבחי הר\"ן, אות י\"ט":"j5s8j2 1vjyqvy",
+"שבחי הר\"ן, אות ו'":"1fidx6x",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות א'":"dsmrsv 17pgut5",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות ח'":"1ig8u6d",
+"חיי מוהר\"ן, אות קל\"ט":"m29obv",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות ט'":"1sxzcq9",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות י\"ב":"pi8krm",
+"שבחי הר\"ן, סדר הנסיעה לארץ ישראל, אות ט\"ז":"1r7gcp8",
+"חיי מוהר\"ן, אות ק\"נ":"1qv3lzx",
+"חיי מוהר\"ן, אות קי\"ג":"184rtsa 1cbjqwd xp7vty",
+"חיי מוהר\"ן, אות קט\"ז":"1ittrpr",
+"חיי מוהר\"ן, אות קי\"ז":"bpaap3 mwf4nr",
+"חיי מוהר\"ן, אות קי\"ח":"pff11k",
+"חיי מוהר\"ן, אות קפ\"ג":"197i7u1",
+"חיי מוהר\"ן, אות קע\"ט":"1s5lo16",
+"חיי מוהר\"ן, אות קפ\"ה":"o71zt6 1r6lvnv",
+"חיי מוהר\"ן, אות ר\"ח":"g7e4xt",
+"חיי מוהר\"ן, אות קפ\"ז":"11qzj9k r86ym6",
+"חיי מוהר\"ן, אות ק\"צ":"izaz78",
+"חיי מוהר\"ן, אות קצ\"ד":"ajvw2l",
+"חיי מוהר\"ן, אות קע\"א":"1l6w6wy",
+"חיי מוהר\"ן, אות קע\"ב":"pyyqi6",
+"חיי מוהר\"ן, אות קע\"ד":"o37cnl",
+"חיי מוהר\"ן, אות ש\"ע":"rtxngq",
+"חיי מוהר\"ן, אות שע\"א":"c7qx5e",
+"טובות זכרונות, אות ה'":"7va0ao zkw1zk",
+"חיי מוהר\"ן, אות ק\"ו":"11ii0e6 19pcrep 1cpjoxq",
+"חיי מוהר\"ן, אות קכ\"ט":"1es4dsw",
+"חיי מוהר\"ן, אות קמ\"ט":"7vg72i",
+"חיי מוהר\"ן, אות קל\"ה":"1g6jr1h",
+"חיי מוהר\"ן, אות קי\"ב":"1gaqtqs",
+"חיי מוהר\"ן, אות שע\"ט":"1nns9oi",
+"טובות זכרונות, אות ב'":"1b5etwp",
+"חיי מוהר\"ן, אות שכ\"ט":"13rp45c 1tw7ire",
+"חיי מוהר\"ן, אות קכ\"ד":"1usly7u x2khw1",
+"שיחות הר\"ן, שיחה קנ\"ג":"19f22h4",
+"שיחות הר\"ן, שיחה כ\"ו":"1nrcd1j",
+"שיחות הר\"ן, שיחה מ\"ה":"1o718b9",
+"שיחות הר\"ן, שיחה מ\"א":"1k9bi6g",
+"שיחות הר\"ן, שיחה ו'":"1qbkrhj 1pbxy08",
+"שיחות הר\"ן, שיחה מ'":"13of77z",
+"שיחות הר\"ן, שיחה כ\"ג":"sn8dq6",
+"שיחות הר\"ן, שיחה כ\"ט":"13frwcx",
+"שיחות הר\"ן, שיחה ע\"ו":"fgk2oh",
+"שיחות הר\"ן, שיחה נ\"א":"vmt8zf mm6jeg",
+"שיחות הר\"ן, שיחה נ\"ג":"12yyr6d",
+"שיחות הר\"ן, שיחה ט'":"8xrcg7",
+"שיחות הר\"ן, שיחה ה'":"pk62pz",
+"שיחות הר\"ן, שיחה ס\"ה":"1ozr87q",
+"שיחות הר\"ן, שיחה ט\"ז":"19aoiwn",
+"שיחות הר\"ן, שיחה י\"ט":"1s8c41s",
+"חיי מוהר\"ן, אות ש\"מ":"12l5qis",
+"חיי מוהר\"ן, אות שמ\"ו":"1y4owuv",
+"חיי מוהר\"ן, אות שמ\"ט":"18a5l4d",
+"חיי מוהר\"ן, אות ש\"נ":"1n82o8d",
+"חיי מוהר\"ן, אות רצ\"ג":"x61ga5",
+"חיי מוהר\"ן, אות ש\"ז":"7f79vr",
+"חיי מוהר\"ן, אות קצ\"ז":"2u5csi",
+"שבחי הר\"ן, אות כ\"ה":"1lp97zx",
+"חיי מוהר\"ן, אות ע\"ד":"jleend",
+"חיי מוהר\"ן, אות שנ\"ז":"fzextf",
+"חיי מוהר\"ן, אות קפ\"ד":"lblcha",
+"שבחי הר\"ן, הקדמה":"x2row2",
+"שמות הצדיקים":"157i24c",
+"ליקוטי עצות, הקדמה":"1054w90",
+"סיפורי מעשיות, מעשה א' – מאבידת בת מלך":"1amnohu 1b3octr 16q56ux 1icp4l5 ilen7f e4mk4y 5id5zh d3goqm 14ckqh1",
+"סיפורי מעשיות, מעשה ב' – ממלך וקיסר":"ca7kv9",
+"סיפורי מעשיות, מעשה ט' – מחכם ותם":"hfbgnf ijijex 1ic32kh lrygr0 19k384r",
+"סיפורי מעשיות, מעשה ז' – מזבוב ועכביש":"unbre9",
+"סיפורי מעשיות, מעשה ח' – מרב ובן יחיד":"u3jz5z ohzzgj 32wdcp",
+"סיפורי מעשיות, מעשה י' – מבערגיר ועני":"1uz3rvm",
+"סיפורי מעשיות, מעשה י\"א – מבן מלך ובן שפחה":"1v4lv6t 4xpgnd",
+"סיפורי מעשיות, מעשה י\"ב – מבעל תפילה":"h90a5k qtq0k6 1cwylmy 1ohdq0v 1j8yft9",
+"סיפורי מעשיות, מעשה י\"ג – משבעה בעטלערס":"ilhckc thxi3u 1y9x8gv a48tuh hn7n9l 103u2w5 w2w3qk 113zama 1stzq1 e08wex t4q366 s7z5va aa5i93 mn93ck",
+"סיפורי מעשיות, סיפורים קצרים ומשלים – המשל מההינדיק":"1711u54 1l3banq",
+"סיפורי מעשיות, סיפורים קצרים ומשלים – המשל מהתבואה":"1xsw3yt hntooy",
+"סיפורי מעשיות, סיפורים קצרים ומשלים – האוצר שתחת הגשר":"edbd5m 3lsewa",
+"סיפורי מעשיות, סיפורים קצרים ומשלים – מעשה ממרור":"1nzlk3s",
+"חיי מוהר\"ן, אות כ\"ה":"1af00lv",
+"שיחות הר\"ן, שיחה קמ\"ט":"1co3r8z",
+"ימי התלאות":"1as6bs7",
+"טובות זכרונות, אות ז'":"1to0gy1",
+"ליקוטי מוהר\"ן תנינא, תורה ה'":"1htzewq",
+"ליקוטי מוהר\"ן קמא, תורה קס\"ז":"gu5oed",
+"ליקוטי מוהר\"ן קמא, תורה ס'":"v1gqqb",
+"ימי מוהרנ\"ת, חלק ראשון, אות צ\"ז":"1nwgp10",
+"שיח שרפי קודש, חלק ג', אות קמ\"ז":"1ot8l03",
+"ימי מוהרנ\"ת, חלק ראשון, אות ז'":"1ptksjc",
+"שיח שרפי קודש, חלק ג', אות שע\"ג":"1qyts1y",
+"שיח שרפי קודש, חלק ג', אות של\"ג":"1fo8kb0 1bshees",
+"שיח שרפי קודש, חלק ד', אות רצ\"ט":"myk5so",
+"ימי מוהרנ\"ת, חלק ראשון, אות צ\"ח":"grvi8r",
+"שיח שרפי קודש, חלק ג', אות רט\"ז":"9gwf8q",
+"כוכבי אור, אבני\"ה ברזל, אות א'":"15u0p5s 17qvka9",
+"כוכבי אור, אנשי מוהר\"ן, אות ב'":"fzuvrf",
+"כוכבי אור, אבני\"ה ברזל, אות ג'":"ugxk44",
+"שיח שרפי קודש, חלק ג', אות ק\"מ":"ee0fnw",
+"כוכבי אור, אנשי מוהר\"ן, אות ט\"ו":"evnkte",
+"כוכבי אור, אבני\"ה ברזל, אות ה'":"11olsq8",
+"שיח שרפי קודש, חלק ב', אות קכ\"ט":"zezwaz",
+"שיח שרפי קודש, חלק ב', אות קפ\"ט":"gumksh",
+"ימי מוהרנ\"ת, חלק ראשון, אות ג'":"11dqjeh",
+"ימי מוהרנ\"ת, חלק ראשון, אות כ\"ז":"101q3w",
+"כוכבי אור, אבני\"ה ברזל, אות ס\"ד":"qqdvc4",
+"שיח שרפי קודש, חלק א', אות ש\"ע":"e0y4ut",
+"שיח שרפי קודש, חלק ג', אות שע\"ו":"sl1oe6 19aeh7p",
+"שיח שרפי קודש, חלק ג', אות קל\"ב":"l9dvkq",
+"ימי מוהרנ\"ת, חלק ראשון, אות ק\"ה":"n3xj15",
+"שיח שרפי קודש, חלק ג', אות קנ\"ג":"fdzz88",
+"כוכבי אור, אנשי מוהר\"ן, אות ט\"ז":"8wu7uy",
+"שיח שרפי קודש, חלק א', אות תר\"ס":"1cfq5tn",
+"עלים לתרופה, סיפור הסתלקות מוהרנ\"ת":"yxcvtm",
+"שיח שרפי קודש, חלק ג', אות קמ\"ח":"8opty2",
+"שיח שרפי קודש, חלק א', אות תר\"ז":"1qo4qak",
+"שיח שרפי קודש, חלק א', אות תר\"ח":"14nzkjg",
+"שיח שרפי קודש, חלק ב', אות רל\"ו":"bmdze0",
+"כוכבי אור, אבני\"ה ברזל, אות נ\"ב":"uc8nq9",
+"שיח שרפי קודש, חלק ב', אות רנ\"ט":"ho96em",
+"שיח שרפי קודש, חלק ג', אות קצ\"ג":"70763j",
+"שיח שרפי קודש, חלק ג', אות ש\"צ":"1015bx6",
+"שיח שרפי קודש, חלק ג', אות קצ\"ז":"16d65xd",
+"שיח שרפי קודש, חלק ב', אות ק\"ל":"1qsvr4o",
+"שיח שרפי קודש, חלק ג', אות קפ\"ג":"109wilw",
+"שיח שרפי קודש, חלק א', אות תרע\"ח":"1l7xmml 1fr3nmi",
+"שיח שרפי קודש, חלק ג', אות ר'":"1jz325r",
+"שיח שרפי קודש, חלק ג', אות רי\"ד":"113x192",
+"כוכבי אור, אנשי מוהר\"ן, אות כ\"ג":"1jw146n",
+"שיח שרפי קודש, חלק ג', אות רט\"ו":"1b923q2",
+"שיח שרפי קודש, חלק ב', אות קנ\"ח":"10p7dmz",
+"שיח שרפי קודש, חלק ב', אות קל\"ב":"1q504rc",
+"שיח שרפי קודש, חלק ג', אות ר\"ד":"zpnw5i",
+"שיח שרפי קודש, חלק ג', אות ר\"י":"cfoaln",
+"שיח שרפי קודש, חלק ג', אות רמ\"ח":"1h5z1m1",
+"שיח שרפי קודש, חלק ג', אות רכ\"ו":"1genuxb",
+"שיח שרפי קודש, חלק ג', אות רל\"ח":"lc54t8 8ufpwl",
+"כוכבי אור, אנשי מוהר\"ן, אות כ\"ה":"9jyvo",
+"כוכבי אור, אנשי מוהר\"ן, אות כ\"ז":"iic6tl",
+"כוכבי אור, אנשי מוהר\"ן, אות כ\"ח":"1hr654n",
+"שיח שרפי קודש, חלק ג', אות רכ\"ה":"17of4cu",
+"שיח שרפי קודש, חלק ב', אות קמ\"ג":"1vwjx7f",
+"שיח שרפי קודש, חלק ב', אות שי\"ז":"1r2jhgy",
+"שיח שרפי קודש, חלק ב', אות שכ\"ג":"1a3b0g2",
+"שיח שרפי קודש, חלק א', אות תר\"ג":"qs8os2",
+"שיח שרפי קודש, חלק א', אות תקצ\"ד":"nkfw3f",
+"שיח שרפי קודש, חלק ב', אות רל\"ג":"1br3ckj",
+"שיח שרפי קודש, חלק ב', אות רי\"ג":"1glj8uj",
+"שיח שרפי קודש, חלק ג', אות צ\"ז":"178hrb4",
+"שיח שרפי קודש, חלק ב', אות ר\"מ":"abuymt",
+"שיח שרפי קודש, חלק ב', אות של\"ב":"c7g22c",
+"שיח שרפי קודש, חלק ב', אות רכ\"א":"mdhrk3 lhjcvb",
+"שיח שרפי קודש, חלק ב', אות קע\"ח":"te0gxy",
+"שיח שרפי קודש, חלק ב', אות שכ\"ח":"1jlbmrk",
+"כוכבי אור, אבני\"ה ברזל, אות ל\"ד":"16fvv6j",
+"שיח שרפי קודש, חלק ג', אות שי\"ב":"1y2mhu0",
+"שיח שרפי קודש, חלק ג', אות שכ\"ה":"1goxfzg",
+"שיח שרפי קודש, חלק ג', אות שי\"ט":"1c2xucm",
+"שיח שרפי קודש, חלק ג', אות שי\"ג":"1owzgl8",
+"שיח שרפי קודש, חלק ג', אות שכ\"ד":"nh2j2i",
+"שיח שרפי קודש, חלק ג', אות שי\"ז":"e0mbar 1d9vc5d",
+"שיח שרפי קודש, חלק ג', אות רכ\"ד":"9aacii",
+"שיח שרפי קודש, חלק ג', אות שמ\"ג":"go80vs",
+"שיח שרפי קודש, חלק ג', אות שכ\"ז":"bhzndt et4vxi",
+"שיח שרפי קודש, חלק ג', אות שמ\"א":"q0ozoh",
+"שיח שרפי קודש, חלק ג', אות שכ\"ט":"13tlgq7",
+"שיח שרפי קודש, חלק ג', אות ת\"ב":"108gvkv",
+"שיח שרפי קודש, חלק ג', אות תפ\"ז":"1uqpisl",
+"שיח שרפי קודש, חלק ג', אות תקכ\"א":"1j3xsta",
+"שיח שרפי קודש, חלק ג', אות תק\"כ":"9zz2r",
+"שיח שרפי קודש, חלק ד', אות תק\"ז":"127mvod",
+"שיח שרפי קודש, חלק ד', אות תק\"ח":"xu5gqi",
+"שיח שרפי קודש, חלק ד', אות תקמ\"א":"jigz4p",
+"שיח שרפי קודש, חלק ד', אות שע\"ז":"bu79a5",
+"שיח שרפי קודש, חלק ג', אות ת\"ד":"tcu5ez",
+"כוכבי אור, אנשי מוהר\"ן":"v7pwb4",
+"שיח שרפי קודש, חלק ד', אות קפ\"ד":"1b5hkt6",
+"שיח שרפי קודש, חלק ב', אות נ\"ה":"jvfvlz",
+"שיח שרפי קודש, חלק ג', אות של\"ב":"m3klkc",
+"שיח שרפי קודש, חלק ג', אות שי\"ד":"1p2qmrv",
+"שיח שרפי קודש, חלק ב', אות ר\"פ":"1uivjao",
+"כוכבי אור, אבני\"ה ברזל, אות כ\"ג":"nzzgx7",
+"שיח שרפי קודש, חלק ד', אות ש'":"7jze2b",
+"שיח שרפי קודש, חלק ד', אות רפ\"ט":"1ns2vl3",
+"כוכבי אור, אבני\"ה ברזל, אות כ'":"19sjzyv"
+}).forEach(([s,k])=>k.split(" ").forEach(x=>SRC[x]=s));
+/*ESRC*/
+
 const CATS=[
  {id:'all',n:'כללי',s:'מיקס מהנושאים',i:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>'},
  {id:'rabenu',n:'תולדות רבנו',s:'לידה, נסיעות, ברסלב ואומן',i:'<path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>'},
@@ -916,7 +1234,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 
 // ===== ניווט =====
 function show(scr){
-  G.scr=scr; ['home','setup','play','end','mp'].forEach(s=>$(s).hidden=s!==scr);
+  G.scr=scr; ['home','learn','setup','play','end','mp'].forEach(s=>$(s).hidden=s!==scr);
   $('back').hidden=scr==='home';
   $('topmid').textContent=scr==='home'?'':catName(G.cat);
   stopMic(); stopClock(); clearTimeout(flipT); window.scrollTo(0,0);
@@ -952,6 +1270,7 @@ function beep(){ if(!store.snd||!ac)return; try{const o=ac.createOscillator(),g=
 
 // ===== בית =====
 function renderHome(){
+  $('lrnN').textContent=Q.length+' שאלות ותשובות, עם מקורות';
   const box=$('cats'); box.textContent='';
   CATS.forEach(c=>{
     const n=Q.filter(q=>inCat(q,c.id)).length, b=document.createElement('button');
@@ -964,6 +1283,34 @@ function renderHome(){
     b.onclick=()=>openSetup(c.id); box.appendChild(b);
   });
 }
+
+// ===== שינון =====
+const BOOKS=/(שיח שרפי|כוכבי אור|ימי |טובות זכרונות|עלים לתרופה|חיי מוהר|שיחות הר|שבחי הר|ליקוטי |סיפורי מעשיות|ספר המידות|המכלול)/;
+function parts(q){ let e=q[4]||'',s=SRC[qKey(q[1])]||''; const m=e.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+  if(m&&BOOKS.test(m[2])){e=m[1];s=s||m[2]}
+  if(!s&&/^(ספר המידות|ליקוטי מוהר"ן)/.test(e))s=e.replace(/\.$/,'');
+  if(/^(ספר המידות, ערך|ליקוטי מוהר"ן (קמא|תנינא),|חלק ב', תורה)/.test(e))e='';
+  return {e,s}; }
+const plain=t=>t.replace(/[\u0591-\u05c7]/g,'').replace(/["'״׳]/g,'').replace(/[־–-]/g,' ');
+const L={cat:'all',mode:'read'};
+function openLearn(){ if(MP.room)return; $('lq').value=''; L.cat='all'; show('learn'); $('topmid').textContent='שינון'; paintLearn(); }
+function paintLearn(){
+  document.querySelectorAll('#lmode .opt').forEach(b=>b.classList.toggle('on',b.dataset.m===L.mode));
+  const ch=$('lchips'); if(!ch.children.length)CATS.forEach(c=>{const b=btn(c.id==='all'?'הכל':c.n,()=>{L.cat=c.id;paintLearn();const y=$('lc').offsetTop-$('lchips').parentNode.offsetHeight-8;if(scrollY>y)scrollTo(0,y)},' ');b.dataset.c=c.id;ch.append(b)});
+  [...ch.children].forEach(b=>b.classList.toggle('on',b.dataset.c===L.cat));
+  const w=plain($('lq').value).split(/\s+/).filter(Boolean),box=$('ll'),f=document.createDocumentFragment(); let n=0;
+  CATS.filter(c=>c.id!=='all'&&(L.cat==='all'||L.cat===c.id)).forEach(c=>{ let h=L.cat==='all';
+    Q.forEach(q=>{ if(q[0]!==c.id)return; const p=parts(q); if(w.length){const t=plain([q[1],q[2],p.e,p.s].join(' ')); if(!w.every(x=>t.includes(x)))return}
+      n++; if(h){f.append(el('h3','',c.n));h=false}
+      const d=el('div','li'); d.append(el('div','q',q[1]));
+      const show=()=>{ d.append(el('div','an',q[2])); if(p.e)d.append(el('div','x',p.e)); if(p.s)d.append(el('div','s','מקור: '+p.s)) };
+      if(L.mode==='test'){const b=btn('הצגת התשובה',()=>{b.remove();show()},'rv1');d.append(b)}else show();
+      f.append(d) }) });
+  box.replaceChildren(f); $('lc').textContent=n?n+' שאלות ותשובות':'לא נמצאה שאלה כזו. נסו מילה אחרת.';
+}
+$('lrn').onclick=openLearn; $('lback').onclick=()=>$('back').click();
+$('lmode').onclick=e=>{const b=e.target.closest('.opt');if(b){L.mode=b.dataset.m;paintLearn()}};
+let lqT=null; $('lq').oninput=()=>{clearTimeout(lqT);lqT=setTimeout(paintLearn,180)};
 
 // ===== הגדרות משחק =====
 function openSetup(cat){
@@ -1236,7 +1583,7 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({G:Object.assign({},G,{done:false,last:nu
 if(hot&&hot.ready)hot.ready(boot); else boot((hot&&hot.data)||{});
 
 // ===== עדכון אוטומטי: בודק גרסה בפתיחה ובחזרה למשחק, ומרענן רק במסך הבית. בכל עדכון מעלים את VER כאן וגם ב-version.json =====
-const VER=8; let newV=0;
+const VER=9; let newV=0;
 function tryUpdate(){ if(newV<=VER||G.scr!=='home'||MP.room)return; try{ if(sessionStorage.getItem('bt.up')===String(newV))return; sessionStorage.setItem('bt.up',newV) }catch(e){return}
   location.replace(location.pathname+'?v='+newV); }
 async function checkUpdate(){ try{ newV=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v||0; tryUpdate() }catch(e){} }

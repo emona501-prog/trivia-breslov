@@ -76,7 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   </div>
   <button class="mpc" id="mpc" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.500 19c.5-3.500 2.500-5.500 5.500-5.500s5 2 5.500 5.500M15.500 14c3 0 5 1.500 5.500 4.500"/></svg><span><b>משחק מרחוק עם חברים</b><small>תחרות חיה, כל אחד בטלפון שלו</small></span></button>
   <div class="cats" id="cats"></div>
-  <a class="btn ghost" href="snake.html" style="margin-top:14px;text-align:center;text-decoration:none">קרב נחשים — לבד או בשניים</a>
+  <a class="btn ghost" id="more" href="https://emona501-prog.github.io/mischakim/" style="margin-top:14px;text-align:center;text-decoration:none">עוד משחקים משותפים</a>
 </section>
 
 <!-- מסך הגדרת משחק -->
@@ -1236,7 +1236,7 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({G:Object.assign({},G,{done:false,last:nu
 if(hot&&hot.ready)hot.ready(boot); else boot((hot&&hot.data)||{});
 
 // ===== עדכון אוטומטי: בודק גרסה בפתיחה ובחזרה למשחק, ומרענן רק במסך הבית. בכל עדכון מעלים את VER כאן וגם ב-version.json =====
-const VER=7; let newV=0;
+const VER=8; let newV=0;
 function tryUpdate(){ if(newV<=VER||G.scr!=='home'||MP.room)return; try{ if(sessionStorage.getItem('bt.up')===String(newV))return; sessionStorage.setItem('bt.up',newV) }catch(e){return}
   location.replace(location.pathname+'?v='+newV); }
 async function checkUpdate(){ try{ newV=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v||0; tryUpdate() }catch(e){} }

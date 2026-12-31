@@ -40,13 +40,22 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:6px}
 .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:#ffffff0a}
 .ic svg{width:22px;height:22px;stroke:var(--gold2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.top .mid{font-size:14px;color:var(--mut)}
+.top .mid{font-size:14px;color:var(--mut)}.tr{display:flex;gap:8px}
+.promo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.promo a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;border:1px solid var(--line);background:#ffffff0a;color:var(--ink);text-decoration:none;min-width:0}
+.promo img{width:52px;height:52px;border-radius:12px;flex:none}.promo b{display:block;font-family:"Frank Ruhl Libre",serif;font-size:17px;line-height:1.15;color:var(--gold2)}.promo small{display:block;color:var(--mut);font-size:12.500px;line-height:1.3;margin-top:3px}
+.lk{display:block;margin:14px auto 0;padding:8px 14px;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#fb h2,#wrong h2{font-size:30px;margin:8px 0 2px;color:var(--gold2)}#fb .sub,#wrong .sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+#fbt{width:100%;min-height:150px;margin:14px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:#0b1430;color:var(--ink);font:inherit;font-size:17px;resize:vertical}#fbt:focus{outline:2px solid var(--gold)}
+#fbq{margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--gold);background:#e2b85714;font-size:14.500px}
+.my{color:#ffb3ae;font-size:14.500px;margin-top:3px}.miss .li{padding:14px;border:1px solid var(--line);border-radius:14px;background:#ffffff0a}.miss h3{margin:0;font-size:21px;color:var(--gold2)}
 </style>
 <div class="top">
   <button class="ic" id="back" aria-label="חזרה" hidden><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <span class="mid" id="topmid"></span>
-  <button class="ic" id="snd" aria-label="צלילים"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndw" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
+  <span class="tr"><button class="ic" id="mus" aria-label="שיר רקע" hidden><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/><path id="musx" d="M3 3l18 18"/></svg></button><button class="ic" id="snd" aria-label="צלילים"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndw" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button></span>
 </div>
+<audio id="song" preload="none"></audio>
 
 <!-- מסך הבית -->
 <style>
@@ -76,8 +85,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   </div>
   <button class="mpc lrn" id="lrn"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500zM12 6v13"/></svg><span><b>שינון לפני המשחק</b><small id="lrnN"></small></span></button>
   <button class="mpc" id="mpc" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.500 19c.5-3.500 2.500-5.500 5.500-5.500s5 2 5.500 5.500M15.500 14c3 0 5 1.500 5.500 4.500"/></svg><span><b>משחק מרחוק עם חברים</b><small>תחרות חיה, כל אחד בטלפון שלו</small></span></button>
+  <button class="mpc lrn" id="wr" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8c-2.500 0-4.700 1.100-6.200 2.900M5 3v4.500h4.500"/></svg><span><b>מה שלא ידעתי</b><small id="wrN"></small></span></button>
   <div class="cats" id="cats"></div>
   <a class="btn ghost" id="more" href="https://emona501-prog.github.io/mischakim/" style="margin-top:14px;text-align:center;text-decoration:none">עוד משחקים משותפים</a>
+  <div class="promo" id="promo" hidden>
+    <a href="https://www.youtube.com/@yeshurun148" target="_blank" rel="noopener"><img src="img/channel.webp" alt=""><span><b>גאולה וישועה</b><small>שירי קודש בערוץ היוטיוב</small></span></a>
+    <a href="https://emona501-prog.github.io/breslever-pro/get.html" target="_blank" rel="noopener"><img src="img/pro.webp" alt=""><span><b>ברסלב PRO</b><small>כל ספרי רבנו, בחינם</small></span></a>
+  </div>
+  <button class="lk" id="fbo">מצאתם תקלה? יש הצעה? כתבו לנו</button>
 </section>
 
 <!-- מסך שינון: נפתח רק ממסך הבית -->
@@ -108,6 +123,26 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="lbar" style="margin-top:12px"><div class="lrow"><button class="ic" id="lback" aria-label="חזרה למסך הראשי"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><input id="lq" type="search" autocomplete="off" placeholder="חיפוש: שם, מקום, ספר" aria-label="חיפוש בשינון"></div><div class="chips" id="lchips"></div></div>
   <div id="lc" role="status"></div>
   <div id="ll"></div>
+</section>
+
+<!-- מה שלא ידעתי, מכל המשחקים -->
+<section id="wrong" hidden>
+  <h2>מה שלא ידעתי</h2>
+  <p class="sub">כל השאלות שטעיתם בהן. שאלה שתענו עליה נכון בבחינה חוזרת תרד מהרשימה.</p>
+  <button class="btn" id="wrGo"></button>
+  <div class="seg c2" id="wmode" style="margin-top:14px"><button class="opt" data-m="read">עם התשובות</button><button class="opt" data-m="test">תשובות מוסתרות</button></div>
+  <div id="wl"></div>
+</section>
+
+<!-- הערות והצעות -->
+<section id="fb" hidden>
+  <h2>הערות והצעות</h2>
+  <p class="sub">ההודעה נפתחת בוואטסאפ, ושם לוחצים על שליחה.</p>
+  <div class="seg c2" id="fbk"><button class="opt" data-k="תקלה במשחק">תקלה במשחק</button><button class="opt" data-k="טעות בשאלה">טעות בשאלה</button><button class="opt" data-k="הצעה">הצעה לשיפור</button><button class="opt" data-k="שאלה חדשה">שאלה חדשה</button></div>
+  <div id="fbq" hidden></div>
+  <textarea id="fbt" placeholder="כתבו כאן" aria-label="תוכן ההודעה" maxlength="1500"></textarea>
+  <button class="btn" id="fbs">שליחה בוואטסאפ</button>
+  <div class="note" id="fbm" role="status"></div>
 </section>
 
 <!-- מסך הגדרת משחק -->
@@ -202,6 +237,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="after" id="after" hidden>
     <button class="btn ghost" id="iwas" hidden>עניתי נכון – לזכות אותי</button>
     <button class="btn" id="next">לשאלה הבאה</button>
+    <button class="lk" id="rep" style="margin:0 auto">דיווח על טעות בשאלה</button>
   </div>
 </section>
 
@@ -247,8 +283,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .end h2{font-size:30px;margin:0 0 4px;color:var(--gold2)}
 .end p{color:var(--mut);margin:0 0 6px}
 .miss{text-align:right;margin:18px 0;display:grid;gap:8px}
-.miss div{padding:10px 12px;border-radius:12px;background:#ffffff0a;border:1px solid var(--line);font-size:14px}
-.miss div b{color:var(--gold2);display:block}
 .end .btn{margin-top:10px}
 .foot{margin-top:26px;text-align:center;color:var(--mut);font-size:12.5px}
 </style>
@@ -256,9 +290,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="ring" id="ring"><div><b id="eScore"></b><span id="eOf"></span></div></div>
   <h2 id="eTitle"></h2>
   <p id="eSub"></p>
-  <div class="miss" id="miss"></div>
-  <button class="btn" id="again">משחק נוסף באותו נושא</button>
+  <button class="btn" id="retry" hidden></button>
+  <button class="btn ghost" id="again">משחק נוסף באותו נושא</button>
   <button class="btn ghost" id="toHome">חזרה לבחירת נושא</button>
+  <div class="miss" id="miss"></div>
 </section>
 
 <div class="foot">אשרינו שיש לנו רבי כזה</div>
@@ -1182,16 +1217,16 @@ const inCat=(q,cat)=>cat==='all'?q[0]!=='torot':q[0]===cat;
 const qKey=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 function pickQs(cat,n){ const a=shuffle(Q.filter(q=>inCat(q,cat))); a.sort((x,y)=>(store.seen[qKey(x[1])]||0)-(store.seen[qKey(y[1])]||0)); const p=n?a.slice(0,n):a; return shuffle(p); }
 function markSeen(t){ store.seen[qKey(t)]=(store.seen[qKey(t)]||0)+1; save(); }
-const catName=id=>CATS.find(c=>c.id===id).n;
+const catName=id=>id==='wrong'?'בחינה חוזרת':CATS.find(c=>c.id===id).n;
 const $=id=>document.getElementById(id);
 
 // ===== שמירה מקומית =====
-let store={best:{},snd:true,mode:'mc',count:10,sec:0,seen:{}};
+let store={best:{},snd:true,mode:'mc',count:10,sec:0,seen:{},wrong:{},mus:true,wm:'read'};
 try{Object.assign(store,JSON.parse(localStorage.getItem('breslovTrivia.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('breslovTrivia.v1',JSON.stringify(store))}catch(e){}};
 
 // ===== מצב המשחק =====
-let G={scr:'home',cat:'all',list:[],i:0,score:0,streak:0,miss:[],done:false,opts:null,last:null};
+let G={scr:'home',cat:'all',list:[],i:0,score:0,streak:0,miss:[],my:{},done:false,opts:null,last:null};
 
 // ===== צלילים =====
 let ac=null;
@@ -1234,15 +1269,16 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 
 // ===== ניווט =====
 function show(scr){
-  G.scr=scr; ['home','learn','setup','play','end','mp'].forEach(s=>$(s).hidden=s!==scr);
+  G.scr=scr; ['home','learn','wrong','fb','setup','play','end','mp'].forEach(s=>$(s).hidden=s!==scr);
   $('back').hidden=scr==='home';
   $('topmid').textContent=scr==='home'?'':catName(G.cat);
-  stopMic(); stopClock(); clearTimeout(flipT); window.scrollTo(0,0);
+  stopMic(); stopClock(); clearTimeout(flipT); window.scrollTo(0,0); musSync();
   if(scr!=='home'&&MP_HIST&&!(history.state&&history.state.bt))history.pushState({bt:1},'');
 }
 function goBack(){
   if(!$('leave').hidden)$('leave').hidden=true;
-  else if(G.scr==='play')openSetup(G.cat);
+  else if(G.scr==='fb'&&fbBack){const f=fbBack;fbBack=null;f()}
+  else if(G.scr==='play'){ if(G.cat==='wrong')openWrong(); else openSetup(G.cat) }
   else if(G.scr==='mp'&&MP.room)$('leave').hidden=false;
   else show('home');
 }
@@ -1265,12 +1301,13 @@ function startClock(){
 function timeUp(){ stopClock(); if(G.done)return; stopMic();
   const q=Q[G.list[G.i]],v=store.mode==='free'?$('inp').value.trim():'',ok=!!v&&isRight(q,v);
   document.querySelectorAll('#answers .a').forEach(b=>{b.disabled=true;if(b.textContent===q[2])b.classList.add('ok')});
-  finish(ok,!!v); if(!ok)$('vd').textContent='נגמר הזמן'; }
+  if(v)G.my[G.list[G.i]]=v; finish(ok,!!v); if(!ok)$('vd').textContent='נגמר הזמן'; }
 function beep(){ if(!store.snd||!ac)return; try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=900;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.08)}catch(e){} }
 
 // ===== בית =====
 function renderHome(){
   $('lrnN').textContent=Q.length+' שאלות ותשובות, עם מקורות';
+  const wn=wrongList().length; $('wr').hidden=!wn; $('wrN').textContent=wn===1?'שאלה אחת לחזרה ולבחינה':wn+' שאלות לחזרה ולבחינה';
   const box=$('cats'); box.textContent='';
   CATS.forEach(c=>{
     const n=Q.filter(q=>inCat(q,c.id)).length, b=document.createElement('button');
@@ -1293,6 +1330,41 @@ function parts(q){ let e=q[4]||'',s=SRC[qKey(q[1])]||''; const m=e.match(/^(.*?)
   return {e,s}; }
 const plain=t=>t.replace(/[\u0591-\u05c7]/g,'').replace(/["'״׳]/g,'').replace(/[־–-]/g,' ');
 const L={cat:'all',mode:'read'};
+// כרטיס שאלה ותשובה: בשינון, בסיכום המשחק וב"מה שלא ידעתי"
+function qCard(q,o){ const p=parts(q),d=el('div','li'); d.append(el('div','q',q[1])); if(o.my)d.append(el('div','my','עניתם: '+o.my));
+  const show=()=>{ d.append(el('div','an',q[2])); if(p.e)d.append(el('div','x',p.e)); if(p.s)d.append(el('div','s','מקור: '+p.s)) };
+  if(o.test){const b=btn('הצגת התשובה',()=>{b.remove();show()},'rv1');d.append(b)}else show(); return d; }
+
+// ===== מה שלא ידעתי: נשמר במכשיר, לפי טקסט השאלה =====
+function setWrong(q,bad){ const k=qKey(q[1]); if(bad)store.wrong[k]=Date.now(); else delete store.wrong[k]; save(); }
+function wrongList(){ return Q.map((q,i)=>[store.wrong[qKey(q[1])],i]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]); }
+function openWrong(){ G.cat='wrong'; const l=wrongList(); if(!l.length){renderHome();return show('home')} show('wrong'); $('topmid').textContent='חזרה'; paintWrong(); }
+function paintWrong(){ const l=wrongList(); $('wrGo').textContent=l.length===1?'בחינה חוזרת על השאלה':'בחינה חוזרת על '+l.length+' השאלות';
+  document.querySelectorAll('#wmode .opt').forEach(b=>b.classList.toggle('on',b.dataset.m===store.wm)); $('wl').replaceChildren(...l.map(i=>qCard(Q[i],{test:store.wm==='test'}))); }
+function startRetry(l){ G.cat='wrong'; play(shuffle(l)); }
+$('wr').onclick=openWrong; $('wrGo').onclick=()=>startRetry(wrongList()); $('retry').onclick=()=>startRetry(G.miss.slice());
+$('wmode').onclick=e=>{const b=e.target.closest('.opt');if(b){store.wm=b.dataset.m;save();paintWrong()}};
+
+// ===== הערות והצעות: נפתח וואטסאפ עם הודעה מוכנה =====
+let fbKind='תקלה במשחק',fbQ=null,fbBack=null;
+function openFb(kind,q,back){ fbKind=kind; fbQ=q; show('fb'); fbBack=back||null; $('topmid').textContent=''; $('fbm').textContent=''; $('fbq').hidden=!q; if(q)$('fbq').textContent='השאלה: '+q[1]; paintFb(); }
+function paintFb(){ document.querySelectorAll('#fbk .opt').forEach(b=>b.classList.toggle('on',b.dataset.k===fbKind)); }
+$('fbk').onclick=e=>{const b=e.target.closest('.opt');if(b){fbKind=b.dataset.k;paintFb()}};
+$('fbo').onclick=()=>openFb('תקלה במשחק',null);
+$('rep').onclick=()=>{ const q=Q[G.list[G.i]]; openFb('טעות בשאלה',q,()=>{ show('play'); $('qcard').classList.add('flip'); }) };
+$('fbs').onclick=()=>{ const t=$('fbt').value.trim(); if(!t&&!fbQ){$('fbm').textContent='כתבו כמה מילים ואז שלחו';return $('fbt').focus()}
+  const m='טריוויה ברסלב · '+fbKind+'\n'+(fbQ?'השאלה: '+fbQ[1]+'\nהתשובה במשחק: '+fbQ[2]+'\n':'')+(t?'\n'+t+'\n':'')+'\n(גרסה '+VER+(SOLO?', ליחיד':'')+')';
+  open('https://wa.me/972546137202?text='+encodeURIComponent(m),'_blank'); $('fbt').value=''; $('fbm').textContent='תודה! נשאר רק ללחוץ על שליחה בוואטסאפ'; };
+
+// ===== שיר רקע (song.mp3), באפליקציה ליחיד. קובץ קצר מחצי דקה מתנגן פעם אחת, שיר מלא חוזר בלופ =====
+let songOk=false,songEnd=false,touched=false;
+function musSync(){ const a=$('song'); if(!SOLO)return; $('musx').style.display=store.mus?'none':''; $('mus').style.opacity=store.mus?1:.55; $('mus').setAttribute('aria-pressed',store.mus);
+  if(store.mus&&touched&&!document.hidden&&!live&&!songEnd){ if(!songOk){songOk=true;a.src='song.mp3?v='+VER;a.volume=.22} if(a.paused)a.play().catch(()=>{}) } else a.pause(); }
+$('song').onloadedmetadata=e=>{e.target.loop=e.target.duration>30}; $('song').onended=()=>{songEnd=true}; $('song').onerror=()=>{songOk=false};
+$('mus').onclick=()=>{store.mus=!store.mus;songEnd=false;save();musSync()};
+addEventListener('pointerup',e=>{ if(!touched&&!e.target.closest('#mus')){touched=true;musSync()} touched=true },true);
+document.addEventListener('visibilitychange',()=>musSync());
+
 function openLearn(){ if(MP.room)return; $('lq').value=''; L.cat='all'; show('learn'); $('topmid').textContent='שינון'; paintLearn(); }
 function paintLearn(){
   document.querySelectorAll('#lmode .opt').forEach(b=>b.classList.toggle('on',b.dataset.m===L.mode));
@@ -1302,10 +1374,7 @@ function paintLearn(){
   CATS.filter(c=>c.id!=='all'&&(L.cat==='all'||L.cat===c.id)).forEach(c=>{ let h=L.cat==='all';
     Q.forEach(q=>{ if(q[0]!==c.id)return; const p=parts(q); if(w.length){const t=plain([q[1],q[2],p.e,p.s].join(' ')); if(!w.every(x=>t.includes(x)))return}
       n++; if(h){f.append(el('h3','',c.n));h=false}
-      const d=el('div','li'); d.append(el('div','q',q[1]));
-      const show=()=>{ d.append(el('div','an',q[2])); if(p.e)d.append(el('div','x',p.e)); if(p.s)d.append(el('div','s','מקור: '+p.s)) };
-      if(L.mode==='test'){const b=btn('הצגת התשובה',()=>{b.remove();show()},'rv1');d.append(b)}else show();
-      f.append(d) }) });
+      f.append(qCard(q,{test:L.mode==='test'})) }) });
   box.replaceChildren(f); $('lc').textContent=n?n+' שאלות ותשובות':'לא נמצאה שאלה כזו. נסו מילה אחרת.';
 }
 $('lrn').onclick=openLearn; $('lback').onclick=()=>$('back').click();
@@ -1328,9 +1397,9 @@ $('counts').onclick=e=>{const b=e.target.closest('.opt');if(b){store.count=+b.da
 $('secs').onclick=e=>{const b=e.target.closest('.opt');if(b){store.sec=+b.dataset.s;save();paintSetup()}};
 $('start').onclick=startGame;
 
-function startGame(){
-  const pool=pickQs(G.cat,store.count).map(q=>Q.indexOf(q));
-  Object.assign(G,{list:pool,i:0,score:0,streak:0,miss:[],done:false,opts:null,last:null});
+function startGame(){ if(G.cat==='wrong')startRetry(G.list); else play(pickQs(G.cat,store.count).map(q=>Q.indexOf(q))); }
+function play(pool){
+  Object.assign(G,{list:pool,i:0,score:0,streak:0,miss:[],my:{},done:false,opts:null,last:null});
   show('play'); renderQ();
 }
 
@@ -1353,16 +1422,16 @@ function renderQ(){
 function pickMC(btn,t){
   if(G.done)return; const q=Q[G.list[G.i]], ok=t===q[2];
   document.querySelectorAll('#answers .a').forEach(b=>{b.disabled=true;if(b.textContent===q[2])b.classList.add('ok')});
-  if(!ok)btn.classList.add('bad');
+  if(!ok)btn.classList.add('bad'); G.my[G.list[G.i]]=t;
   finish(ok,false);
 }
 $('free').onsubmit=e=>{e.preventDefault(); if(G.done)return; const v=$('inp').value.trim(); if(!v){$('note').textContent='כתבו או אמרו תשובה';return}
-  stopMic(); finish(isRight(Q[G.list[G.i]],v),true); };
+  stopMic(); G.my[G.list[G.i]]=v; finish(isRight(Q[G.list[G.i]],v),true); };
 $('giveup').onclick=()=>{ if(!G.done){stopMic();finish(false,false)} };
 
 function finish(ok,canOverride){
   const q=Q[G.list[G.i]]; G.done=true; G.last=ok; stopClock();
-  if(ok){G.score++;G.streak++}else{G.streak=0;G.miss.push(G.list[G.i])}
+  if(ok){G.score++;G.streak++}else{G.streak=0;G.miss.push(G.list[G.i])} setWrong(q,!ok);
   tone(ok);
   $('vd').textContent=ok?'נכון מאוד!':'לא מדויק'; $('vd').className='verdict '+(ok?'ok':'bad');
   $('aText').textContent=q[2]; $('aEx').textContent=q[4]||'';
@@ -1372,19 +1441,21 @@ function finish(ok,canOverride){
   $('after').hidden=false; $('iwas').hidden=!(canOverride&&!ok);
   $('next').textContent=G.i+1<G.list.length?'לשאלה הבאה':'לסיכום המשחק';
 }
-$('iwas').onclick=()=>{ if(G.last===false){G.last=true;G.score++;G.streak=1;G.miss.pop();$('hP').textContent=G.score;$('hS').textContent=G.streak;
+$('iwas').onclick=()=>{ if(G.last===false){G.last=true;setWrong(Q[G.list[G.i]],false);G.score++;G.streak=1;G.miss.pop();$('hP').textContent=G.score;$('hS').textContent=G.streak;
   $('vd').textContent='נכון – זוכה';$('vd').className='verdict ok';$('iwas').hidden=true;tone(true)} };
 $('next').onclick=()=>{ if(!G.done)return; G.i++; G.opts=null; if(G.i<G.list.length)renderQ(); else endGame(); };
 
 // ===== סיום =====
 function endGame(){
   const n=G.list.length,p=Math.round(G.score/n*100);
-  if(store.best[G.cat]==null||p>store.best[G.cat]){store.best[G.cat]=p;save()}
+  if(G.cat!=='wrong'&&(store.best[G.cat]==null||p>store.best[G.cat])){store.best[G.cat]=p;save()}
   $('ring').style.setProperty('--p',p+'%'); $('eScore').textContent=G.score; $('eOf').textContent='מתוך '+n;
   $('eTitle').textContent=p===100?'מושלם! בקיאות נפלאה':p>=80?'יפה מאוד!':p>=50?'התחלה טובה':'יש עוד מה ללמוד';
   $('eSub').textContent=p+'% תשובות נכונות';
-  const box=$('miss'); box.textContent='';
-  G.miss.forEach(i=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=Q[i][2];d.append(Q[i][1],b);box.appendChild(d)});
+  const box=$('miss'),m=G.miss.length; box.textContent=''; if(m)box.append(el('h3','',m===1?'כאן טעיתם':'כאן טעיתם · '+m+' שאלות'));
+  G.miss.forEach(i=>box.append(qCard(Q[i],{my:G.my[i]||'לא עניתם'})));
+  $('retry').hidden=!m; $('retry').textContent=m===1?'בחינה חוזרת על השאלה שטעיתי':'בחינה חוזרת על '+m+' השאלות שטעיתי';
+  $('again').className='btn'+(m?' ghost':''); $('again').textContent=G.cat==='wrong'?'שוב אותה בחינה':'משחק נוסף באותו נושא';
   renderHome(); show('end');
 }
 $('again').onclick=startGame; $('toHome').onclick=()=>show('home');
@@ -1401,8 +1472,8 @@ $('mic').onclick=()=>{
       $('inp').value=t.trim(); clearTimeout(sendT);
       if(fin&&t.trim())sendT=setTimeout(()=>{ if(!G.done)$('free').requestSubmit() },1000); };
     rec.onerror=e=>{ $('note').textContent=(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture')?'הדיבור לא זמין כאן – אפשר לענות בכתיבה':(e.error==='no-speech'?'':'לא נקלט, נסו שוב'); };
-    rec.onend=()=>{live=false;$('mic').classList.remove('live')};
-    rec.start(); live=true; $('mic').classList.add('live'); $('note').textContent='מקשיב... אמרו את התשובה';
+    rec.onend=()=>{live=false;musSync();$('mic').classList.remove('live')};
+    rec.start(); live=true; musSync(); $('mic').classList.add('live'); $('note').textContent='מקשיב... אמרו את התשובה';
   }catch(e){ $('note').textContent='הדיבור לא זמין כאן – אפשר לענות בכתיבה'; }
 };
 
@@ -1566,7 +1637,7 @@ $('lvNo').onclick=()=>{$('leave').hidden=true};
 $('lvYes').onclick=()=>{$('leave').hidden=true;leaveRoom();show('home')};
 // מסד הנתונים חסום בתוך Claude, לכן הכניסה למשחק מרחוק מופיעה רק באתר עצמו
 // האפליקציה ליחיד (trivia-solo.apk) נפתחת עם ?solo=1: בלי משחק מרחוק ובלי קישור למשחקים המשותפים
-const SOLO=!!window.SOLO||/[?&]solo=1/.test(location.search); if(SOLO)$('more').hidden=true;
+const SOLO=!!window.SOLO||/[?&]solo=1/.test(location.search); if(SOLO){ $('more').hidden=true; $('promo').hidden=$('mus').hidden=false; }
 const MP_OK=!SOLO&&!window.claude&&/^http/.test(location.protocol);
 if(MP_OK){ $('mpc').hidden=false; $('mpc').onclick=openMP; }
 
@@ -1585,7 +1656,7 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({G:Object.assign({},G,{done:false,last:nu
 if(hot&&hot.ready)hot.ready(boot); else boot((hot&&hot.data)||{});
 
 // ===== עדכון אוטומטי: בודק גרסה בפתיחה ובחזרה למשחק, ומרענן רק במסך הבית. בכל עדכון מעלים את VER כאן וגם ב-version.json =====
-const VER=13; let newV=0;
+const VER=14; let newV=0;
 function tryUpdate(){ if(newV<=VER||G.scr!=='home'||MP.room)return; try{ if(sessionStorage.getItem('bt.up')===String(newV))return; sessionStorage.setItem('bt.up',newV) }catch(e){return}
   location.replace(location.pathname+'?v='+newV+(SOLO?'&solo=1':'')); }
 async function checkUpdate(){ try{ newV=(await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v||0; tryUpdate() }catch(e){} }

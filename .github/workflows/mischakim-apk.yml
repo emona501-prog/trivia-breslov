@@ -1,0 +1,61 @@
+# בונה APK חתום של "משחקים משותפים" (האתר mischakim) ומפרסם אותו בעמוד ההורדות של הריפו הזה.
+# יושב כאן כי כאן כבר שמורים מפתח החתימה והסיסמה. האפליקציה טוענת את האתר החי, ולכן עדכוני משחקים לא דורשים APK חדש.
+name: Build Mischakim APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mischakim-apk/**'
+      - '.github/workflows/mischakim-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mischakim-apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: מפתח החתימה
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          P="$(printf '%s' "$KEYSTORE_PASS" | tr -d ' \r\n\t')"
+          if [ -z "$P" ]; then echo "::error::חסר הסוד KEYSTORE_PASS"; exit 1; fi
+          echo "::add-mask::$P"
+          K="$RUNNER_TEMP/release.jks"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ../android/trivia-release.jks.enc -out "$K" -pass pass:"$P"
+          keytool -list -keystore "$K" -storepass "$P" >/dev/null
+          echo "KS_PASS=$P" >> "$GITHUB_ENV"
+      - run: npm install
+      - id: ver
+        run: echo "v=$(jq -r .version apk-version.json)" >> "$GITHUB_OUTPUT"
+      - run: npx cap sync android
+      - name: בניית APK חתום
+        working-directory: mischakim-apk/android
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASS: ${{ env.KS_PASS }}
+          VERSION_NAME: ${{ steps.ver.outputs.v }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/mischakim.apk"
+      - name: פרסום (קישור קבוע, לא מחליף את ההורדה של הטריוויה)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mischakim-apk
+          name: משחקים משותפים לאנדרואיד ${{ steps.ver.outputs.v }}
+          body_path: mischakim-apk/APK_NOTES.md
+          files: mischakim.apk
+          make_latest: false

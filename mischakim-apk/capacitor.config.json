@@ -1,0 +1,21 @@
+{
+  "appId": "com.chaiapps.mischakim",
+  "appName": "משחקים משותפים",
+  "webDir": "www",
+  "server": {
+    "url": "https://emona501-prog.github.io/mischakim/",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "android": {
+    "backgroundColor": "#120302"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#120302",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
+  }
+}

@@ -196,10 +196,10 @@ a{color:inherit}
     <label class="field" style="--c:var(--gold)"><input id="rname" maxlength="10" placeholder="השם שלך" autocomplete="off"></label>
     <button class="btn primary" id="mkRoom">פתח חדר חדש</button>
     <div class="or">או הצטרף לחדר של חבר</div>
-    <label class="field"><input id="rcode" inputmode="numeric" maxlength="4" placeholder="קוד חדר בן 4 ספרות" autocomplete="off" style="direction:ltr;text-align:center;letter-spacing:6px"></label>
+    <label class="field"><input id="rcode" inputmode="numeric" maxlength="5" placeholder="קוד חדר בן 5 ספרות" autocomplete="off" style="direction:ltr;text-align:center;letter-spacing:6px"></label>
     <button class="btn gold" id="joinRoom">הצטרף</button>
     <div class="err" id="rerr"></div>
-    <div class="sumline">כל אחד משחק מהטלפון שלו. הקוד נפתח מהטלפון של מי שפותח חדר.</div>
+    <div class="sumline">רק אחד לוחץ "פתח חדר חדש" ומקבל קוד. השני מקליד כאן את הקוד הזה.</div>
   </div></div>
 </section>
 
@@ -357,10 +357,11 @@ function icon(c,t,x,y,r){
 
 /* ============================================================
    רשת — Firebase Realtime Database (אותו פרויקט של משחק הקלפים),
-   אבל בנתיב נפרד לגמרי: snake/<קוד חדר>/...
+   אבל באותם חדרים: rooms/<5 ספרות>/... – כללי האבטחה של המסד פתוחים רק שם.
+   פרטי החדר נשמרים ב־g כמחרוזת עם game:'snake', כדי שמשחק אחר לא ייכנס לחדר בטעות
    ============================================================ */
 const FB_URL='https://mishpacha-shkazo-default-rtdb.firebaseio.com';
-const PROTO=2;
+const PROTO=3;
 const Net={
   db:null,code:null,ready:null,off:0,conn:true,
   init(){
@@ -378,7 +379,7 @@ const Net={
     });
     return this.ready;
   },
-  R(p){return this.db.ref('snake/'+this.code+(p?'/'+p:''));},
+  R(p){return this.db.ref('rooms/'+this.code+(p?'/'+p:''));},
   srv(){return Date.now()+this.off;},
   presence(){try{const r=this.R('on/'+ME);r.onDisconnect().remove();r.set(true);}catch(e){}},
   txn(ref,fn){
@@ -394,11 +395,11 @@ const Net={
   async create(name){
     await this.init();
     for(let t=0;t<8;t++){
-      this.code=String(1000+rnd(9000));
+      this.code=String(10000+rnd(90000));
       try{
-        await this.txn(this.R('m'),cur=>{
-          if(cur!==null){let o=null;try{o=JSON.parse(cur)}catch(e){} if(o&&Date.now()-o.c<6*3600*1000)throw new Error('taken');}
-          return JSON.stringify({c:Date.now(),v:PROTO,h:{id:ME,n:name},g:null,st:'lobby',set:null});
+        await this.txn(this.R('g'),cur=>{
+          if(cur!==null){let o=null;try{o=JSON.parse(cur)}catch(e){} if(!o||o.game!=='snake'||Date.now()-o.c<6*3600*1000)throw new Error('taken');}
+          return JSON.stringify({game:'snake',c:Date.now(),v:PROTO,h:{id:ME,n:name},g:null,st:'lobby',set:null});
         });
         for(const k of ['tl','st','pg','po','ih','ig','cl','rtc','on'])this.R(k).remove();
         this.attach();return this.code;
@@ -409,9 +410,10 @@ const Net={
   async join(code,name){
     await this.init();
     this.code=code;
-    const v=await this.txn(this.R('m'),cur=>{
+    const v=await this.txn(this.R('g'),cur=>{
       if(cur===null)return cur;
       const o=JSON.parse(cur);
+      if(o.game!=='snake')throw new Error('זה קוד של משחק אחר');
       if(o.v!==PROTO)throw new Error('יש גרסה חדשה של המשחק. סגרו ופתחו אותו מחדש בשני הטלפונים');
       if(o.g&&o.g.id!==ME)throw new Error('החדר כבר מלא');
       if(o.st==='game'&&!(o.g&&o.g.id===ME))throw new Error('המשחק בחדר הזה כבר התחיל');
@@ -430,7 +432,7 @@ const Net={
       if(host)await this.R('').remove();
       else{
         this.R('on/'+ME).remove();
-        await this.txn(this.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);if(o.g&&o.g.id===ME)o.g=null;return JSON.stringify(o);}).catch(()=>{});
+        await this.txn(this.R('g'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);if(o.g&&o.g.id===ME)o.g=null;return JSON.stringify(o);}).catch(()=>{});
       }
     }catch(e){}
     this.code=null;
@@ -442,7 +444,7 @@ const Net={
 };
 function netFail(e){
   const perm=e&&/permission/i.test(e.message||'');
-  toast(perm?'אין הרשאת כתיבה ל־Firebase בנתיב snake. צריך לעדכן את הכללים (Rules).':'בעיית תקשורת');
+  toast(perm?'השרת חסם את החיבור. נסו לפתוח חדר חדש':'בעיית תקשורת');
 }
 let toastT=null;
 function toast(msg){let t=$('#toastEl');if(!t){t=document.createElement('div');t.id='toastEl';t.className='toast';document.body.appendChild(t);}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500);}
@@ -978,18 +980,18 @@ $('#mkRoom').onclick=async()=>{
   try{
     const code=await Net.create(ownName());
     lobbyRole='host';MYI=0;enterLobby(code);
-  }catch(e){Net.code=null;rerr(e.message==='perm'?'אין הרשאת כתיבה ל־Firebase בנתיב snake. צריך לעדכן את הכללים.':e.message);}
+  }catch(e){Net.code=null;rerr(e.message==='perm'?'השרת חסם את החיבור. נסו לפתוח חדר חדש':e.message);}
   busy(false);
 };
 $('#joinRoom').onclick=async()=>{
   ensureAudio();rerr('');
   const code=$('#rcode').value.trim();
-  if(!/^\d{4}$/.test(code)){rerr('הקוד הוא 4 ספרות');return;}
+  if(!/^\d{5}$/.test(code)){rerr('קוד חדר הוא 5 ספרות');return;}
   busy(true);
   try{
     await Net.join(code,ownName());
     lobbyRole='guest';MYI=1;enterLobby(code);
-  }catch(e){Net.code=null;rerr(e.message==='perm'?'אין הרשאת כתיבה ל־Firebase בנתיב snake. צריך לעדכן את הכללים.':e.message);}
+  }catch(e){Net.code=null;rerr(e.message==='perm'?'השרת חסם את החיבור. נסו לפתוח חדר חדש':e.message);}
   busy(false);
 };
 let pingT=null;
@@ -1003,7 +1005,7 @@ function enterLobby(code){
   $('#lstart').hidden=$('#lset').hidden=lobbyRole!=='host';
   M=null;TL=null;G=null;gone=away=left=false;guestSeenId=null;winFor='';resetLink();
   Net.stopListen();
-  Net.on('m','value',s=>onMeta(s.val()));
+  Net.on('g','value',s=>onMeta(s.val()));
   Net.on('on','value',s=>onPresence(s.val()||{}));
   const host=lobbyRole==='host';
   for(const k of host?['ig','cl']:['ih'])Net.on(k,'child_added',s=>{recv(k,s.val());});
@@ -1037,7 +1039,7 @@ function onPresence(on){
     const here=!!on[M.g.id];
     if(!here&&guestSeenId===M.g.id){
       if(screen==='game'&&MODE==='host')away=true;
-      else if(screen==='lobby')Net.txn(Net.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);o.g=null;return JSON.stringify(o);}).catch(()=>{});
+      else if(screen==='lobby')Net.txn(Net.R('g'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);o.g=null;return JSON.stringify(o);}).catch(()=>{});
     }else if(here){
       guestSeenId=M.g.id;
       away=false;
@@ -1063,7 +1065,7 @@ $('#lstart').onclick=async()=>{
   if(M.g.v!==PROTO){toast('לחבר יש גרסה ישנה. שיסגור ויפתח את המשחק מחדש');return;}
   ensureAudio();$('#lstart').disabled=true;
   try{
-    await Net.txn(Net.R('m'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);o.st='game';o.set={speed:set.speed,walls:set.walls,rounds:set.rounds,time:set.time,bonus:set.bonus};return JSON.stringify(o);});
+    await Net.txn(Net.R('g'),cur=>{if(cur===null)return cur;const o=JSON.parse(cur);o.st='game';o.set={speed:set.speed,walls:set.walls,rounds:set.rounds,time:set.time,bonus:set.bonus};return JSON.stringify(o);});
   }catch(e){toast('לא הצלחנו להתחיל, נסו שוב');$('#lstart').disabled=false;return;}
   MODE='host';MYI=0;CFG={speed:set.speed,walls:set.walls,rounds:set.rounds,time:set.time,bonus:set.bonus};
   NAMES=[M.h.n,M.g.n];
@@ -1270,16 +1272,16 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 /* ---------- עדכון אוטומטי: בפתיחה, אם באתר יש גרסה חדשה יותר — נטענים מחדש פעם אחת ---------- */
-const VER=6;
+const VER=11;
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{
   const q=new URLSearchParams(location.search);
   if(o.v>VER&&q.get('u')!==String(o.v)&&(screen==='menu'||screen==='remote')&&!Net.code){q.set('u',o.v);location.replace(location.pathname+'?'+q);}
 }).catch(()=>{});
 
-/* ---------- כניסה מקישור (?r=1234) ---------- */
+/* ---------- כניסה מקישור (?r=12345) ---------- */
 try{
   const r=new URLSearchParams(location.search).get('r');
-  if(r&&/^\d{4}$/.test(r)){$('#rcode').value=r;show('remote');history.replaceState({s:'remote'},'');
+  if(r&&/^\d{5}$/.test(r)){$('#rcode').value=r;show('remote');history.replaceState({s:'remote'},'');
     if(set.rn&&set.rn.trim())setTimeout(()=>$('#joinRoom').click(),50);}
 }catch(e){}
 window.__snake={now,run(){newMatch();quiet=true;advance(1e9);quiet=false;return {w:G.last.w,why:G.last.reason,k:G.ticks,s:G.snakes.map(x=>x.score)};},core,link,SN:k=>SNAP.get(k),get TL(){return TL},get fixes(){return fixes},get via(){return dcUp()?'dc':'fb'},get G(){return G},get MODE(){return MODE},get Dly(){return Dly},Net};
